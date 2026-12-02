@@ -1,0 +1,86 @@
+.col{
+  width:min(100% - 2*var(--pad-x), var(--col-max));
+  margin-inline:auto;
+}
+/* [DESIGNED] At phone widths the column fills the screen minus padding.
+   The 340px cap alone would leave a 390px phone short of "fills the phone". */
+@media (max-width:420px){
+  .col{width:calc(100% - 2*var(--pad-x));}
+}
+.screen{
+  min-height:100dvh;
+  background:var(--bg-page);
+  padding-bottom:calc(var(--subnav-h) + var(--nav-gap) + 24px + env(safe-area-inset-bottom));
+}
+.screen.has-cta{padding-bottom:calc(var(--cta-bar-h) + var(--subnav-h) + 24px + env(safe-area-inset-bottom))}
+.screen-home{
+  background:transparent;
+  position:relative;
+  z-index:1;
+}
+.home-bg{
+  position:fixed;
+  inset:0;
+  background:url('/img/bg-home.webp') center/cover no-repeat, url('/img/bg-home.jpg') center/cover no-repeat;
+  z-index:0;
+}
+.home-veil{
+  position:fixed;
+  inset:0;
+  background:var(--veil);
+  z-index:0;
+  pointer-events:none;
+}
+.home-top{
+  position:relative;
+  z-index:2;
+  height:var(--header-h);
+  display:flex;
+  align-items:center;
+}
+.home-top-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);width:min(100% - 2*var(--pad-x), var(--col-max))}
+.stack{display:flex;flex-direction:column;gap:var(--s-3)}
+.row{display:flex;align-items:center;gap:var(--s-2)}
+.spread{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:var(--grid-gap)}
+.section-title{
+  font-size:var(--fs-sm);
+  letter-spacing:var(--ls-eyebrow);
+  text-transform:uppercase;
+  color:var(--text);
+  margin:var(--s-4) 0 var(--s-2);
+}
+.section-title .gold-stub{display:block;width:36px;height:2px;background:var(--gold);margin-top:6px}
+.sticky-header{
+  position:sticky;top:0;z-index:var(--z-header);
+  background:var(--surface);
+  height:var(--header-h);
+  display:flex;align-items:center;
+  border-bottom:1px solid var(--line);
+}
+.header-inner{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;width:100%}
+.header-title{text-align:center;color:var(--indigo-700);font-weight:var(--fw-bold);font-size:var(--fs-md);line-height:var(--lh-tight)}
+.header-sub{display:block;font-size:var(--fs-xs);font-weight:var(--fw-med);color:var(--text-dim)}
+.floating-nav{
+  position:fixed;left:50%;bottom:var(--nav-gap);transform:translateX(-50%);
+  width:var(--nav-w);height:var(--nav-h);z-index:var(--z-nav);
+  display:flex;align-items:stretch;justify-content:space-around;
+  padding:4px;
+}
+.subnav{
+  position:fixed;left:50%;bottom:var(--nav-gap);transform:translateX(-50%);
+  width:min(var(--col-max), calc(100% - 2*var(--pad-x)));
+  height:var(--subnav-h);z-index:var(--z-nav);
+  display:flex;align-items:stretch;justify-content:space-around;padding:4px;
+}
+.cta-bar{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(var(--subnav-h) + var(--nav-gap) + 8px);
+  width:min(var(--col-max), calc(100% - 2*var(--pad-x)));
+  z-index:var(--z-cta);
+}
+.offline-banner{
+  position:sticky;top:0;z-index:var(--z-toast);
+  background:var(--warn-bg);color:var(--warn);
+  text-align:center;font-size:var(--fs-sm);padding:6px 10px;
+}

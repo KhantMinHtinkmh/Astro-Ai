@@ -1,0 +1,9 @@
+Third-party notices
+
+- Swiss Ephemeris, by Astrodienst AG, is included through @swisseph/browser 1.6.0 (Swiss Ephemeris 2.10.03, Moshier ephemeris). License: GNU Affero General Public License v3.0. https://www.astro.com/swisseph/
+- Noto Sans Myanmar, Padauk and Inter are self-hosted via @fontsource. Noto Sans Myanmar and Padauk: SIL Open Font License 1.1. Inter: SIL Open Font License 1.1.
+- @supabase/supabase-js: MIT License.
+- pdfjs-dist: Apache License 2.0.
+- qrcode: MIT License.
+
+No artwork, sentence or source file from any other astrology product is included. Original drawings are listed in ASSETS.md.

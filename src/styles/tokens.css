@@ -1,0 +1,105 @@
+:root{
+  /* ---- brand palette ---- */
+  --indigo-50:#eef2ff;  --indigo-100:#e0e7ff; --indigo-200:#c7d2fe;
+  --indigo-500:#6366f1; --indigo-600:#4f46e5;  /* [OBSERVED] accent */
+  --indigo-700:#4338ca; --indigo-800:#3730a3;
+  --purple-600:#7c3aed; --purple-700:#6d28d9;  /* gradient partner for primary buttons */
+  --gold:#e8c06a;       /* [OBSERVED] */
+  --gold-line:rgba(232,192,106,.55);
+  --navy-1:#1e2a6b;     /* [OBSERVED] modal gradient start */
+  --navy-2:#162258;
+  --navy-3:#0f1b4d;     /* [OBSERVED] modal gradient end */
+
+  /* ---- surfaces ---- */
+  --bg-page:#f5f9ff;    /* [OBSERVED] inner screens */
+  --surface:#ffffff;
+  --surface-2:#f8faff;
+  --surface-tint:#eef2ff;
+  --line:#e3e8f5;
+  --line-strong:#cfd7ee;
+  --glass:rgba(255,255,255,.62);
+  --glass-strong:rgba(255,255,255,.80);
+  --glass-border:rgba(255,255,255,.70);
+  --veil:rgba(255,255,255,.28);          /* [OBSERVED] translucent white over the photo */
+  --scrim:rgba(8,12,30,.60);             /* modal overlay */
+
+  /* ---- text ---- */
+  --text:#1e2a4a;       /* [OBSERVED] */
+  --text-dim:#5b6685;
+  --text-faint:#8d97b5;
+  --on-primary:#ffffff;
+  --on-gold:#2a2205;
+
+  /* ---- semantic ---- */
+  --ok:#16a34a;  --ok-bg:#ecfdf5;  --ok-line:#a7f3d0;      /* active dasha card, "✓ Premium" line */
+  --warn:#d97706; --warn-bg:#fffbeb;
+  --danger:#dc2626; --danger-bg:#fef2f2;
+  --retro:#d62f2f;                       /* retrograde planets in charts and tables */
+  --info:#2563eb; --info-bg:#eff6ff;
+
+  /* ---- module accents (course groups, headers) ---- */
+  --grp-violet:#7c3aed; --grp-blue:#2563eb; --grp-orange:#f97316;   /* [OBSERVED] course outline colours */
+  --muhurat-head-1:#3b1d6e; --muhurat-head-2:#5b2a9a;             /* dark-purple header card */
+  --muhurat-k-purple:#6d28d9; --muhurat-k-brown:#92400e; --muhurat-k-blue:#1d4ed8; /* stacked card headers */
+  --parchment:#fbf3e0; --parchment-ink:#3b2a14; --parchment-line:#e2cfa6;   /* Vargas result theme */
+  --tarot-1:#2e1065; --tarot-2:#4c1d95; --tarot-3:#6d28d9;         /* tarot purple */
+  --beige:#f3ecdc;                                                 /* Sarodaya default controls */
+
+  /* ---- gradients ---- */
+  --grad-primary:linear-gradient(135deg,var(--indigo-600) 0%,var(--purple-600) 100%);
+  --grad-primary-press:linear-gradient(135deg,var(--indigo-700) 0%,var(--purple-700) 100%);
+  --grad-modal:linear-gradient(170deg,var(--navy-1) 0%,var(--navy-3) 100%);
+  --grad-gold:linear-gradient(180deg,#f1cf84 0%,var(--gold) 100%);
+  --grad-muhurat:linear-gradient(135deg,var(--muhurat-head-1),var(--muhurat-head-2));
+
+  /* ---- radius ---- */
+  --r-xs:6px; --r-sm:10px; --r-md:14px; --r-lg:18px; --r-xl:24px; --r-pill:999px;
+  /* tiles on Home: --r-md (14–16px observed). cards: --r-lg. modal: 16px. */
+
+  /* ---- elevation ---- */
+  --sh-1:0 1px 2px rgba(30,42,74,.06);
+  --sh-2:0 4px 14px rgba(30,42,74,.08);
+  --sh-3:0 10px 30px rgba(30,42,74,.12);
+  --sh-btn:0 8px 20px rgba(79,70,229,.32);
+  --sh-nav:0 10px 30px rgba(30,42,74,.18);
+  --sh-modal:0 28px 70px rgba(5,10,40,.55);
+
+  /* ---- glass ---- */
+  --blur:12px; --blur-strong:20px;
+
+  /* ---- layout [OBSERVED widths] ---- */
+  --col-max:340px;        /* centred column on desktop (320–340 observed) */
+  --pad-x:16px;
+  --header-h:56px;
+  --nav-w:235px; --nav-h:56px; --nav-gap:12px;     /* Home floating nav ≈ 235px */
+  --subnav-h:52px;                                  /* per-tool bottom sub-nav */
+  --cta-h:52px; --cta-bar-h:72px;                   /* fixed bottom CTA */
+  --tile-h:112px; --grid-gap:10px;
+  --modal-w:220px;                                  /* welcome modal ≈ 220px */
+  --field-h:48px; --btn-h:52px; --chip-h:34px; --tab-h:40px;
+  --z-header:20; --z-nav:30; --z-cta:25; --z-modal:100; --z-toast:120;
+
+  /* ---- type ---- */
+  --font-my:'Noto Sans Myanmar','Padauk','Myanmar Text',system-ui,sans-serif;
+  --font-en:'Inter','Noto Sans Myanmar',system-ui,sans-serif;
+  --fs-2xs:10px; --fs-xs:11px; --fs-sm:12.5px; --fs-md:14px; --fs-lg:16px; --fs-xl:19px; --fs-2xl:24px;
+  --fw-reg:400; --fw-med:500; --fw-bold:700;
+  --lh-my:1.75; --lh-en:1.45; --lh-tight:1.3;
+  --ls-eyebrow:.22em;
+
+  /* ---- spacing ---- */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px; --s-6:28px; --s-7:40px;
+
+  /* ---- motion ---- */
+  --t-fast:120ms; --t-med:200ms; --t-slow:360ms; --ease:cubic-bezier(.2,.7,.2,1);
+}
+@media (prefers-reduced-motion:reduce){:root{--t-fast:0ms;--t-med:0ms;--t-slow:0ms}}
+
+.chart-theme-classic  {--c-bg:#ffffff;--c-card:#ffffff;--c-line:#1e2a4a;--c-line-soft:#aab4d0;--c-text:#1e2a4a;--c-dim:#6b7391;
+                       --c-planet:#1e2a4a;--c-retro:#d62f2f;--c-lagna-fill:#eef2ff;--c-moon:#4f46e5;--c-asc:#4f46e5;--c-house-no:#8d97b5;--c-accent:#4f46e5}
+.chart-theme-midnight {--c-bg:#0f1b4d;--c-card:#162258;--c-line:#8aa0ff;--c-line-soft:#3a4a9a;--c-text:#e8ecff;--c-dim:#9fb0ff;
+                       --c-planet:#ffffff;--c-retro:#ff7b7b;--c-lagna-fill:#1e2a6b;--c-moon:#e8c06a;--c-asc:#e8c06a;--c-house-no:#7d8fe0;--c-accent:#e8c06a}
+.chart-theme-lavender {--c-bg:#f6f1ff;--c-card:#fbf8ff;--c-line:#6d28d9;--c-line-soft:#cdb8f5;--c-text:#3b0764;--c-dim:#7e5bb5;
+                       --c-planet:#4c1d95;--c-retro:#c026d3;--c-lagna-fill:#ede9fe;--c-moon:#7c3aed;--c-asc:#6d28d9;--c-house-no:#a78bfa;--c-accent:#7c3aed}
+.chart-theme-emerald  {--c-bg:#f0fdf4;--c-card:#f7fffa;--c-line:#047857;--c-line-soft:#a7d8c2;--c-text:#064e3b;--c-dim:#3f7f68;
+                       --c-planet:#065f46;--c-retro:#b91c1c;--c-lagna-fill:#d1fae5;--c-moon:#059669;--c-asc:#047857;--c-house-no:#6fb89a;--c-accent:#059669}

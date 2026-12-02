@@ -1,0 +1,1095 @@
+---
+description: Master context for the astrology app (stack, tokens, components, data shapes, non-negotiable rules)
+alwaysApply: true
+---
+
+## §1 Mission and non-negotiable rules
+
+**Mission.** Build `{{APP_NAME}}`, a mobile-first progressive web app for Burmese-speaking astrologers: a **KP (Krishnamurti Paddhati) astrology workbench** (natal + horary charts computed in the browser with Swiss Ephemeris, 12 result tabs, 13 topic readings, Ebook export) plus **Numerology, Trisakka (Vedic) charts, M-Sann (Myanmar traditional), Vargas (20 divisional charts), Muhurta, Tarot and Sarodaya**, a **books library with an in-app PDF reader**, **courses**, **notifications**, a **wallet and plan system** (per-module Premium plans, top-up, a Telegram-bot-confirmed N-hour trial) and **Supabase accounts**. It has the same screens, flows, labels, structure and feel as the reference app *AstroK Pro*, but every line of code, every image, every icon, the name, the logo and the long-form text are **new and original**.
+
+**Non-negotiable rules** (apply to every message, every phase):
+
+1. **Clean room.** Never fetch, read, copy, translate or paraphrase the reference app's source, minified bundle, repository code or assets. This document describes behaviour and layout only. Write all code yourself.
+2. **Own branding and assets.** Use the placeholders `{{APP_NAME}}`, `{{APP_VERSION}}`, `{{TELEGRAM_CHANNEL_URL}}`, `{{TELEGRAM_BOT_USERNAME}}`, `{{SUPPORT_CONTACT}}`, `{{SOURCE_URL}}`, `{{KEY_PREFIX}}` (redeem-key prefix, §24.6). They live in `src/config/brand.js` only. Never hard-code "AstroK", its Telegram channel, its bot handle, its teacher names, its logo or its background photo. Own logo = inline SVG. Own tile art, own background (royalty-free or generated), own book covers, own tarot art (own or public-domain, licence in `ASSETS.md`).
+3. **Own words.** Short UI labels listed in this document (the Burmese and English labels in §8) may be reused as-is — they are functional vocabulary. All long-form text (welcome paragraph, reading paragraphs, tarot meanings, numerology interpretations, yoga explanations, course/book descriptions, FAQ, notification bodies) must be **written fresh**. Never reproduce the reference's sentences.
+4. **AGPL.** `@swisseph/browser` is **AGPL-3.0**. If you ship it, the whole app must be offered under AGPL-3.0 with source available to every user. Add `LICENSE` (AGPL-3.0 text), `LICENSING.md` (plain-language explanation and the alternative: buy the Swiss Ephemeris commercial licence from Astrodienst), a visible **"Source code"** link in Profile → About pointing to `{{SOURCE_URL}}`, and keep the NOTICE for third-party licences. Never silently ship AGPL code in a closed app.
+5. **Tags.** Keep the `[OBSERVED]` / `[DESIGNED]` / `[PENDING OBSERVATION]` tags in `docs/PROMPT.md`. In code, put the tag in a comment on any rule table that is not authoritative (e.g. `// [DESIGNED] verify with Kxant's books`). Every rule table lives in `public/data/*.json`, never hard-coded in logic.
+6. **Engine purity.** Astrology maths lives in `src/engine/` and never touches the DOM. The UI never does astronomy. The engine returns **ids and numbers, never display strings**.
+7. **Everything is testable.** No phase is done until its acceptance checklist passes with `npm test` and `npm run build`.
+8. **No frameworks.** Vite 7 + vanilla JavaScript ES modules + plain CSS custom properties. No React/Vue/Svelte, no Tailwind.
+9. **Security.** RLS on every table; no `service_role` key in the browser; the trial can only be granted by the server; payments are never trusted from the client; user text is escaped (no raw `innerHTML` with user input).
+10. **Accessibility and Burmese typography.** Unicode Burmese only (never Zawgyi). Line-height ≥ 1.7 for Burmese text. Visible focus rings, ≥ 44px touch targets, `prefers-reduced-motion` respected.
+
+<!-- BEGIN MASTER CONTEXT -->
+
+## §2 Product facts (observed summary)
+
+**Shape [OBSERVED].** A hash-routed single-page PWA with a **phone-width column**: on a 1920px desktop the column is only **~320–340px** wide (do not build a wide desktop layout); on phones it fills the screen minus 16px padding. Home has a full-bleed photo (bodhi leaves + golden pagoda) under a translucent white veil; every other screen is a flat light page `#f5f9ff` with a sticky white header. Cards are large, rounded and white; primary buttons are indigo→purple gradients; tab/chip rows scroll horizontally; many screens end in a **fixed bottom CTA**. Slow calculations show a circular indigo spinner with a Burmese caption (5–25 s on the reference; yours should be faster). Tarot, Sarodaya and part of Muhurta are **separate mini-apps in iframes with their own styling**.
+
+**Modules [OBSERVED], home grid order (2 columns × 5 rows):**
+
+| # | Hash | Burmese | English | Premium plan tab |
+|---|---|---|---|---|
+| 1 | `#entry` | KP စနစ် | KP System | KP နက္ခတ် |
+| 2 | `#numerology` | ဂဏန်းဗေဒင် | Numerology | ဂဏန်းဗေဒင် |
+| 3 | `#trisakka` | တြိစက္ကဇာတာ | Trisakka Chart | တြိစက္က |
+| 4 | `#msann` | M-Sann | M-Sann | မြန်မာ့ရိုးရာ |
+| 5 | `#muhurat` | မုဟုတ္တ | Muhurat | မုဟုတ္တ |
+| 6 | `#tarot` | တားရော့ | Tarot | တားရော့ |
+| 7 | `#sarodaya` | သရောဒယ | *(untranslated in EN)* | — |
+| 8 | `#vargas` | ဝဂ္ဂစက်များ | Varga Charts | — (see §17) |
+| 9 | `#books` | ဗေဒင်စာအုပ်များ | Astrology Books | per-book price |
+| 10 | `#courses` | သင်တန်း | Courses | — |
+
+Other hashes: `#home`, `#calculating`, `#plans` (plans **and** top-up share it), `#profile` (also the login/sign-up form), `#notifications`. Also observed: `#key`. Designed additions: `#result/:id`, `#readings/:id`, `#horary-questions`, `#book/:id`, `#course/:id`.
+
+**Money and plans [OBSERVED].** Wallet in MMK ("💵 0 ကျပ်" / "MMK 0"). Six plan tabs (KP, Trisakka, Myanmar traditional, Numerology, Muhurta, Tarot). Per-use price example on numerology: **500 ကျပ် per calculation** or the module's Premium plan. Premium sessions show a green line "✓ … Premium အသုံးပြုနေပါသည် (အကန့်အသတ်မရှိ)" and the plan card shows "✓ လက်ရှိအသုံးပြုနေသော Plan". Plan prices were not captured → **[PENDING OBSERVATION]**.
+
+**Trial [OBSERVED].** Plans row "🎁 …အစမ်းသုံးရယူရန် ›" → opens a Telegram bot deep link (`https://t.me/<bot>?start=checkout_<uuid>`). After `/start` the bot confirms; then the app shows a notification that the trial is on. The reference trial is **72 hours** (the notification says "၃ ရက်" = 3 days, although the old row label and the bot sentence still say 1 hour — an inconsistency in the reference). **There is no countdown UI.** Trial is **one per phone number**. Build it as an **N-hour configurable trial** (`TRIAL_HOURS`, default 72) and generate every sentence from that number.
+
+## §3 Stack, repository layout and conventions
+
+**Stack [PUBLIC-STRUCTURE]**: Vite 7 · vanilla ES modules · `@supabase/supabase-js` v2 · `@swisseph/browser` (AGPL-3.0, Moshier built-in) · `pdfjs-dist` (book reader) · `qrcode` (top-up QR). Dev: `node --test`, `playwright` (smoke), no other test framework. Fonts self-hosted (`@fontsource/noto-sans-myanmar`, `@fontsource/padauk`, `@fontsource/inter`). Node 20+, ESM only.
+
+```
+/
+├─ index.html  vite.config.js  package.json  .env.example
+├─ LICENSE  LICENSING.md  NOTICE  ASSETS.md  DECISIONS.md  README.md
+├─ .cursor/rules/00-master.mdc
+├─ docs/PROMPT.md
+├─ .github/workflows/deploy-pages.yml
+├─ public/
+│  ├─ manifest.webmanifest  sw.js  .nojekyll  icons/  img/ (own bg, tiles, covers)
+│  ├─ data/                       ← ALL editable rule tables (JSON)
+│  │   plans.json  books.json  courses.json  cities.json  myanmar-townships.json
+│  │   kp-topics.json  readings/{topic}.{my,en}.json  horary-questions.json
+│  │   numerology.{my,en}.json  yogas.json  vargas.json  muhurta-ceremonies.json
+│  │   tarot.json  tarot-spreads.json  sarodaya.rules.json  msann.rules.json
+│  │   significator-methods.json
+│  └─ tarot-app/ sarodaya-app/ muhurta-app/   ← optional iframe mini-apps (own code)
+├─ src/
+│  ├─ main.js
+│  ├─ config/    brand.js  env.js  constants.js  features.js
+│  ├─ core/      router.js  store.js  i18n.js  dom.js  format.js  storage.js  errors.js  bus.js
+│  ├─ services/  supabase.js  auth.js  charts-repo.js  wallet.js  entitlements.js
+│  │             notifications.js  trial.js  geo.js  books-repo.js  ebook.js
+│  ├─ engine/    (pure) ephemeris.js  worker.js  time.js  zodiac.js  kp-tables.js  kp-chart.js
+│  │             kp-dasha.js  kp-significators.js  kp-methods.js  kp-ruling.js  kp-aspects.js
+│  │             kp-fortune.js  kp-transit.js  kp-horary.js  kp-readings.js  vargas.js
+│  │             dignity.js  shadbala.js  yogas.js  numerology.js  myanmar-calendar.js
+│  │             msann.js  muhurta.js  panchang.js  tarot.js  sarodaya.js
+│  ├─ charts/    east-indian.js  north-indian.js  south-indian.js  circular.js  bengali.js
+│  │             chart-model.js  chart-themes.js  index.js
+│  ├─ ui/        (components, §6)
+│  ├─ screens/   home.js  entry.js  horary.js  calculating.js  result/*.js  readings.js
+│  │             numerology.js  trisakka/*.js  msann/*.js  vargas.js  muhurat/*.js
+│  │             tarot.js  sarodaya.js  books.js  reader.js  courses.js  plans.js
+│  │             notifications.js  profile.js  location-picker.js
+│  ├─ styles/    tokens.css  base.css  layout.css  components.css  screens.css  print.css
+│  └─ i18n/      my.json  en.json
+├─ supabase/     schema.sql  policies.sql  functions.sql  seed.sql  edge/telegram-webhook.ts
+└─ tests/        engine-*.test.mjs  fixtures/*.json  ui-*.test.mjs  e2e/*.spec.mjs
+```
+
+**Conventions.** One default export per screen module: `export async function mount(root, ctx)` returning `{ unmount() }`. Components are functions `Name(props) → HTMLElement`. All data fetches go through `services/*`. `store` is a tiny observable (`get/set/subscribe`). Persist `kpc:lang`, `kpc:chartStyle`, `kpc:chartTheme`, `kpc:ayanamsa`, `kpc:city`, `kpc:welcome` in `localStorage`. Dates in UI: `DD/MM/YYYY`; times `HH:MM:SS` 24h by default. Burmese numerals only where stated.
+
+## §4 Design tokens (complete `src/styles/tokens.css`)
+
+Palette values marked **[OBSERVED]** were read from the live reference; other values are close, original choices.
+
+```css
+:root{
+  /* ---- brand palette ---- */
+  --indigo-50:#eef2ff;  --indigo-100:#e0e7ff; --indigo-200:#c7d2fe;
+  --indigo-500:#6366f1; --indigo-600:#4f46e5;  /* [OBSERVED] accent */
+  --indigo-700:#4338ca; --indigo-800:#3730a3;
+  --purple-600:#7c3aed; --purple-700:#6d28d9;  /* gradient partner for primary buttons */
+  --gold:#e8c06a;       /* [OBSERVED] */
+  --gold-line:rgba(232,192,106,.55);
+  --navy-1:#1e2a6b;     /* [OBSERVED] modal gradient start */
+  --navy-2:#162258;
+  --navy-3:#0f1b4d;     /* [OBSERVED] modal gradient end */
+
+  /* ---- surfaces ---- */
+  --bg-page:#f5f9ff;    /* [OBSERVED] inner screens */
+  --surface:#ffffff;
+  --surface-2:#f8faff;
+  --surface-tint:#eef2ff;
+  --line:#e3e8f5;
+  --line-strong:#cfd7ee;
+  --glass:rgba(255,255,255,.62);
+  --glass-strong:rgba(255,255,255,.80);
+  --glass-border:rgba(255,255,255,.70);
+  --veil:rgba(255,255,255,.28);          /* [OBSERVED] translucent white over the photo */
+  --scrim:rgba(8,12,30,.60);             /* modal overlay */
+
+  /* ---- text ---- */
+  --text:#1e2a4a;       /* [OBSERVED] */
+  --text-dim:#5b6685;
+  --text-faint:#8d97b5;
+  --on-primary:#ffffff;
+  --on-gold:#2a2205;
+
+  /* ---- semantic ---- */
+  --ok:#16a34a;  --ok-bg:#ecfdf5;  --ok-line:#a7f3d0;      /* active dasha card, "✓ Premium" line */
+  --warn:#d97706; --warn-bg:#fffbeb;
+  --danger:#dc2626; --danger-bg:#fef2f2;
+  --retro:#d62f2f;                       /* retrograde planets in charts and tables */
+  --info:#2563eb; --info-bg:#eff6ff;
+
+  /* ---- module accents (course groups, headers) ---- */
+  --grp-violet:#7c3aed; --grp-blue:#2563eb; --grp-orange:#f97316;   /* [OBSERVED] course outline colours */
+  --muhurat-head-1:#3b1d6e; --muhurat-head-2:#5b2a9a;             /* dark-purple header card */
+  --muhurat-k-purple:#6d28d9; --muhurat-k-brown:#92400e; --muhurat-k-blue:#1d4ed8; /* stacked card headers */
+  --parchment:#fbf3e0; --parchment-ink:#3b2a14; --parchment-line:#e2cfa6;   /* Vargas result theme */
+  --tarot-1:#2e1065; --tarot-2:#4c1d95; --tarot-3:#6d28d9;         /* tarot purple */
+  --beige:#f3ecdc;                                                 /* Sarodaya default controls */
+
+  /* ---- gradients ---- */
+  --grad-primary:linear-gradient(135deg,var(--indigo-600) 0%,var(--purple-600) 100%);
+  --grad-primary-press:linear-gradient(135deg,var(--indigo-700) 0%,var(--purple-700) 100%);
+  --grad-modal:linear-gradient(170deg,var(--navy-1) 0%,var(--navy-3) 100%);
+  --grad-gold:linear-gradient(180deg,#f1cf84 0%,var(--gold) 100%);
+  --grad-muhurat:linear-gradient(135deg,var(--muhurat-head-1),var(--muhurat-head-2));
+
+  /* ---- radius ---- */
+  --r-xs:6px; --r-sm:10px; --r-md:14px; --r-lg:18px; --r-xl:24px; --r-pill:999px;
+  /* tiles on Home: --r-md (14–16px observed). cards: --r-lg. modal: 16px. */
+
+  /* ---- elevation ---- */
+  --sh-1:0 1px 2px rgba(30,42,74,.06);
+  --sh-2:0 4px 14px rgba(30,42,74,.08);
+  --sh-3:0 10px 30px rgba(30,42,74,.12);
+  --sh-btn:0 8px 20px rgba(79,70,229,.32);
+  --sh-nav:0 10px 30px rgba(30,42,74,.18);
+  --sh-modal:0 28px 70px rgba(5,10,40,.55);
+
+  /* ---- glass ---- */
+  --blur:12px; --blur-strong:20px;
+
+  /* ---- layout [OBSERVED widths] ---- */
+  --col-max:340px;        /* centred column on desktop (320–340 observed) */
+  --pad-x:16px;
+  --header-h:56px;
+  --nav-w:235px; --nav-h:56px; --nav-gap:12px;     /* Home floating nav ≈ 235px */
+  --subnav-h:52px;                                  /* per-tool bottom sub-nav */
+  --cta-h:52px; --cta-bar-h:72px;                   /* fixed bottom CTA */
+  --tile-h:112px; --grid-gap:10px;
+  --modal-w:220px;                                  /* welcome modal ≈ 220px */
+  --field-h:48px; --btn-h:52px; --chip-h:34px; --tab-h:40px;
+  --z-header:20; --z-nav:30; --z-cta:25; --z-modal:100; --z-toast:120;
+
+  /* ---- type ---- */
+  --font-my:'Noto Sans Myanmar','Padauk','Myanmar Text',system-ui,sans-serif;
+  --font-en:'Inter','Noto Sans Myanmar',system-ui,sans-serif;
+  --fs-2xs:10px; --fs-xs:11px; --fs-sm:12.5px; --fs-md:14px; --fs-lg:16px; --fs-xl:19px; --fs-2xl:24px;
+  --fw-reg:400; --fw-med:500; --fw-bold:700;
+  --lh-my:1.75; --lh-en:1.45; --lh-tight:1.3;
+  --ls-eyebrow:.22em;
+
+  /* ---- spacing ---- */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px; --s-6:28px; --s-7:40px;
+
+  /* ---- motion ---- */
+  --t-fast:120ms; --t-med:200ms; --t-slow:360ms; --ease:cubic-bezier(.2,.7,.2,1);
+}
+@media (prefers-reduced-motion:reduce){:root{--t-fast:0ms;--t-med:0ms;--t-slow:0ms}}
+```
+
+### §4.1 Chart theme token sets (4 themes — names **[OBSERVED]**: Classic / Midnight / Lavender / Emerald; values **[DESIGNED]**)
+The theme dropdown sits on KP tab "ဇာတာ ၁" and on the Vargas/Trisakka chart cards. A theme only recolours the **chart card and SVG**; the app chrome stays the same. **[PENDING OBSERVATION]**: whether the same four themes also exist as an app-wide setting.
+
+```css
+.chart-theme-classic  {--c-bg:#ffffff;--c-card:#ffffff;--c-line:#1e2a4a;--c-line-soft:#aab4d0;--c-text:#1e2a4a;--c-dim:#6b7391;
+                       --c-planet:#1e2a4a;--c-retro:#d62f2f;--c-lagna-fill:#eef2ff;--c-moon:#4f46e5;--c-asc:#4f46e5;--c-house-no:#8d97b5;--c-accent:#4f46e5}
+.chart-theme-midnight {--c-bg:#0f1b4d;--c-card:#162258;--c-line:#8aa0ff;--c-line-soft:#3a4a9a;--c-text:#e8ecff;--c-dim:#9fb0ff;
+                       --c-planet:#ffffff;--c-retro:#ff7b7b;--c-lagna-fill:#1e2a6b;--c-moon:#e8c06a;--c-asc:#e8c06a;--c-house-no:#7d8fe0;--c-accent:#e8c06a}
+.chart-theme-lavender {--c-bg:#f6f1ff;--c-card:#fbf8ff;--c-line:#6d28d9;--c-line-soft:#cdb8f5;--c-text:#3b0764;--c-dim:#7e5bb5;
+                       --c-planet:#4c1d95;--c-retro:#c026d3;--c-lagna-fill:#ede9fe;--c-moon:#7c3aed;--c-asc:#6d28d9;--c-house-no:#a78bfa;--c-accent:#7c3aed}
+.chart-theme-emerald  {--c-bg:#f0fdf4;--c-card:#f7fffa;--c-line:#047857;--c-line-soft:#a7d8c2;--c-text:#064e3b;--c-dim:#3f7f68;
+                       --c-planet:#065f46;--c-retro:#b91c1c;--c-lagna-fill:#d1fae5;--c-moon:#059669;--c-asc:#047857;--c-house-no:#6fb89a;--c-accent:#059669}
+```
+The Vargas result uses a separate cream **parchment** look **[OBSERVED]**: `--c-bg:var(--parchment); --c-text:var(--parchment-ink); --c-line:#8b6b32`.
+
+## §5 Base CSS and layout primitives (`base.css`, `layout.css`)
+
+```css
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;font-family:var(--font-my);line-height:var(--lh-my);color:var(--text);background:var(--bg-page)}
+html[lang="en"]{font-family:var(--font-en);line-height:var(--lh-en)}
+body{margin:0;min-height:100dvh;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--indigo-600) 55%,transparent);outline-offset:2px;border-radius:var(--r-sm)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.col{width:min(100% - 2*var(--pad-x),var(--col-max));margin-inline:auto}      /* phone column everywhere */
+.screen{min-height:100dvh;background:var(--bg-page);padding-bottom:calc(var(--subnav-h) + var(--nav-gap) + 24px + env(safe-area-inset-bottom))}
+.screen.has-cta{padding-bottom:calc(var(--cta-bar-h) + var(--subnav-h) + 24px + env(safe-area-inset-bottom))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-2);padding:var(--s-4)}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(var(--blur)) saturate(140%);backdrop-filter:blur(var(--blur)) saturate(140%);border:1px solid var(--glass-border);border-radius:var(--r-lg);box-shadow:var(--sh-2)}
+@supports not (backdrop-filter:blur(1px)){.glass{background:rgba(255,255,255,.9)}}
+.hscroll{display:flex;gap:var(--s-2);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.hscroll::-webkit-scrollbar{display:none}
+.table-wrap{overflow-x:auto;border-radius:var(--r-md);border:1px solid var(--line)}
+.table-wrap table{border-collapse:collapse;min-width:100%;font-size:var(--fs-sm)}
+.table-wrap th{background:var(--indigo-50);color:var(--indigo-800);font-weight:var(--fw-bold);text-align:left;white-space:nowrap}
+.table-wrap th,.table-wrap td{padding:8px 10px;border-bottom:1px solid var(--line)}
+.table-wrap tbody tr:nth-child(even){background:var(--surface-2)}
+.num{font-variant-numeric:tabular-nums}
+.retro{color:var(--retro)}
+```
+Rules: never horizontal-scroll the page (only `.hscroll` and `.table-wrap`); long Burmese strings use `overflow-wrap:anywhere`; Burmese never gets negative letter-spacing; the Latin eyebrow style is `font-size:var(--fs-2xs);letter-spacing:var(--ls-eyebrow);text-transform:uppercase;color:var(--gold)`.
+
+## §6 Component inventory (`src/ui/`)
+
+Each is a function returning an element (or `{el, update}`); all take an `aria`/`label` prop. **State** column lists the states Cursor must implement and test.
+
+| Component | Props | States | Used by |
+|---|---|---|---|
+| `Icon(name,size)` | name ∈ back, close, bell, wallet, card, user, home, camera, doc, search, chevron-down, chevron-right, chevron-up, clock, calendar, pin, key, gift, book, download, refresh, check, cross, lock, sparkle, eye, eye-off, plus, minus, grid, swap | — | everywhere (own SVG set, stroke 1.8px) |
+| `Logo()` | size | — | Home profile card, modal, login |
+| `AppHeader({title,subtitle,onBack,accountChip})` | sticky white bar: round back button (left), centred bold indigo title with subtitle under it, right "ဝင်ရန်" pill (aria "အကောင့်") or account-initial chip | signed-out / signed-in; back hidden on Home | all inner screens |
+| `SubNav({items,active})` | per-tool bottom bar (floating pill, 3–4 items icon+label): တွက်ရန် / Plans / Key ထည့်ရန် etc. | active underline indigo | tool screens |
+| `HomeNav()` | floating pill ≈235px: မူလ/Home, ငွေဖြည့်ရန်/Top Up, ပရိုဖိုင်/Profile | active underline indigo | Home |
+| `LangPills()` | "🇲🇲 မြန်မာ" / "🇬🇧 English" translucent pills | active brighter | Home only |
+| `BalancePill()` | "💵 {n} ကျပ်" / "MMK {n}" | loading, signed-out (0) | Home, Plans header |
+| `BellButton()` | bell + count badge | 0 / n≥1 / 99+ | Home |
+| `ProfileCard()` | avatar (initial, indigo ring, camera badge), ✦ + name, tagline, version pill | signed-out/in | Home |
+| `Tile({icon,label,href,locked})` | glass tile with illustrated icon above small navy label | pressed, focus, locked | Home |
+| `Modal({title,onClose,children})` | scrim + centred card, focus trap, `Esc` | open/closed | location picker, top-up, trial, reader |
+| `WelcomeModal()` | §10.2 | shown/dismissed | Home |
+| `Button({variant,loading,disabled,icon,full})` | variants: primary (gradient), secondary (white+indigo border), gold, ghost, danger | default/hover/pressed/loading/disabled | everywhere |
+| `FixedCTA({label,onClick})` | fixed bottom bar with one wide primary button, above SubNav | visible/hidden | KP result (every tab), horary result |
+| `Field({label,value,type,suffix,hint,error})` | floating mini-label in the box, bold value | focus, error, disabled (e.g. TZ) | all forms |
+| `NumberStepper({value,step,min,max,suffix})` | editable field with small − / + buttons ("N 16.8409", "E 96.1735") | — | KP entry, Vargas |
+| `DateTriple({day,month,year})` | three boxes ရက်/လ/နှစ် | invalid | all birth forms |
+| `TimeInput({h,m,s})` | HH:MM:SS prefilled with now | — | entry, muhurat |
+| `Select({options,value})` | native `<select>` styled | — | ayanamsa, chart style, theme… |
+| `LocationButton({city,onPick})` | button showing "Yangon, Myanmar" ▾ opening LocationPicker | — | entry, vargas, trisakka, muhurat |
+| `LocationPicker()` | §11.3 | empty, results, no-result | above |
+| `Segmented({items,active})` | 2–3 option control (မူလဇာတာ / ဟူးရားဇာတာ) | — | entry |
+| `Toggle({label,on})` | switch (e.g. "TSP မေးခွန်း") | — | horary |
+| `Chip({label,active,color})` | pill chip | active, outline, count | numerology strip, vargas strip, filters |
+| `TabStrip({tabs,active,sticky})` | horizontally scrolling underline tabs; auto-scroll active into view | — | KP result (12 tabs), Trisakka, M-Sann, Muhurat |
+| `Accordion({items})` | rows with ⌄ chevron | open/closed | dasha, readings analysis |
+| `InfoCard({title,rows})` | key/value stacked rows with coloured header | purple/brown/blue header | Muhurat summary, ဇာတာ ၂ |
+| `DataTable({cols,rows,sticky})` | §5 table with sticky first column, retro-red cells | empty, loading | planets, cusps, significators, vargas |
+| `ChartCard({model,style,theme,title})` | SVG chart (§27) + legend | style/theme variants | KP, Trisakka, Vargas |
+| `Spinner({caption,sub})` | 44px indigo ring, bold caption, dim sub-line | reduced-motion = dots | all slow loads |
+| `EmptyState({icon,text})` | centred message | — | lists |
+| `Toast()` | bottom pill 3s | — | errors/success |
+| `PremiumLine({module})` | green "✓ … Premium အသုံးပြုနေပါသည် (အကန့်အသတ်မရှိ)" strip | shown if entitled | module screens |
+| `Paywall({module,priceMmk})` | "✦ ၁ ကြိမ်တွက်လျှင် {n} ကျပ် (သို့) {Module} Premium Plan" + "Plans ›" | — | numerology, others |
+| `PlanCard({plan,features})` | tick/cross list + "ဝယ်ယူမည်" / current-plan badge | free/current/paid | Plans |
+| `BookCard({book})` | cover (lazy), title, description, meta line, price, "ဖတ်မည်" + "Download" | free/paid/owned | Books |
+| `PdfReader({url,title})` | §21 | loading, ready, error | Books |
+| `CourseCard({n,title,level,group})` | numbered "01 …" card with coloured outline + › | group colour | Courses |
+| `NotificationCard({title,body,time,unread})` | title, body, timestamp | unread dot | Notifications |
+| `ColorSwatchRow({colors,value})` | "🎨 စာအုပ်အဖုံးအရောင်" cover-colour picker | — | Ebook |
+| `AvatarPicker()` | photo chooser "📷 ပုံရွေးမည် / ပြောင်းမည်" | — | Profile |
+| `PromoModal()` | the welcome/promo modal (§10.2); config `features.promo {enabled,intervalDays,channelUrl}`; blocks clicks until dismissed | shown/dismissed | Home |
+| `QuestionPicker({onPick,selectedId})` | full page "ဟူးရားမေးခွန်းများ": count line "မေးခွန်း 260 ခု", search "မေးခွန်းကို ရိုက်ရှာပါ", category accordion/chips, question rows with house badges (§11.6) | loading, empty-search, selected | Horary form |
+| `HouseBadges({support,obstruct})` | green chips for supporting houses, red chips for obstructing houses | — | QuestionPicker, Horary result |
+| `SavedChartsSheet({module,onLoad,onDelete})` | list of saved charts: avatar initial · name · "D/M/YYYY · City" · "×" (§11.5) | empty, loading, offline-cache | KP/horary, Trisakka, M-Sann |
+| `AspectLegend()` | "အမြင်အညွှန်းများ (Aspect Legend)" box (§12.10) | — | Western aspects tab |
+| `FortunaCard({pof})` | "ကံလဂ် (Fortuna)" 5-cell card (§12.11) | locked reading | ကံလဂ် tab |
+| `VerdictCard({verdict})` | "အဟော" verdict paragraph + status chip (ဖြစ်နိုင်/ရောနှော/မဖြစ်နိုင်) | yes/mixed/no | Horary readings |
+| `RationaleSteps({steps})` | collapsible "ဇာတာသုံးသပ်ချက်" with numbered steps ၁။ ၂။ ၃။ … | collapsed/open | Natal + horary readings |
+| `EbookBlock({kind})` | the Ebook card: title, `ColorSwatchRow`, export button (§13.4) | locked, exporting | Readings |
+| `TarotSlotGrid({n,cards})` | 4-column grid of face-up picked cards with a blank slot for the next pick | — | 12-card spread |
+| `TarotMonthReading({items})` | "လ N · {card} ({meaning})" + paragraph list | AI/static source chip | 12-card spread |
+| `KeyRedeemCard()` | the `#key` card (§24.6) | idle, loading, success, error | Key screen |
+
+
+## §7 Shells, router, state
+
+### §7.1 Two shells [OBSERVED]
+1. **Home shell** — fixed photo background + veil, top bar, scrolling content, floating `HomeNav`. The language pills exist **only here**; the language choice persists to all other screens.
+2. **Inner shell** — `#f5f9ff` page, sticky white `AppHeader`, content in `.col`, optional `SubNav` pill at the bottom (every tool has its own small sub-nav), optional `FixedCTA` above it.
+
+`AppHeader`: round white back button (left; browser Back also works), centred bold indigo **app name** with the **screen name** under it (e.g. "ဇာတာရလဒ်", "ပရိုဖိုင်", "M-Sann (မြန်မာ့ရိုးရာ)"), right pill **"ဝင်ရန်"** (aria-label "အကောင့်") when signed out, or the account initial chip when signed in; tapping either goes to `#profile`.
+
+### §7.2 Router [OBSERVED hashes + designed additions]
+Implement a real `hashchange` router (the reference only navigated by clicks and ignored typed hashes — do **not** copy that quirk). `navigate(hash,{replace})`, `back()`, guards, scroll restore, focus the screen `<h1>`, lazy `import()` per screen, 150ms spinner delay.
+
+| Hash | Screen | Tag |
+|---|---|---|
+| `#home` (default, empty hash) | Home | OBSERVED |
+| `#entry` | KP form (natal/horary tabs) | OBSERVED |
+| `#calculating` | spinner while the worker runs (always `replace`) | OBSERVED |
+| `#result/:id` | KP result (12 tabs; `?tab=chart1…`) | OBSERVED content, DESIGNED hash |
+| `#readings/:id` | "KP မူလဇာတာအဟောများ" / "ဟူးရားဇာတာအဟောများ" | OBSERVED content, DESIGNED hash |
+| `#numerology` `#trisakka` `#msann` `#muhurat` `#tarot` `#sarodaya` `#vargas` `#books` `#courses` `#plans` `#profile` `#notifications` | modules | OBSERVED |
+| `#key` | optional redeem-code screen (feature flag `features.redeemKeys`) | **OBSERVED** (§24.6) |
+| `#book/:id`, `#course/:id` | extras | DESIGNED |
+| other | 404 card + "Go home" | DESIGNED |
+
+### §7.3 Store keys
+`lang('my'|'en')`, `session`, `profile`, `wallet{balanceMmk}`, `entitlements{[module]:{plan,expiresAt|null,source}}`, `unreadCount`, `lastCharts[]`, `settings{chartStyle,chartTheme,ayanamsa,node,yearLen,chartLabels,city}`.
+
+## §8 i18n dictionary (labels are **[OBSERVED]** unless tagged)
+
+Two flat JSON files `my.json`/`en.json`, keys dotted, `t(key,params)`, fall-back en → my → key. A unit test fails if key sets differ. English strings marked "—" were not captured: write natural English. Numerals: Burmese digits (၀–၉) appear in a few places (trial notification, calendar, "၁ / ၂၁" counters); keep a `formatNumber(n,{my:true})` helper.
+
+### §8.1 Chrome and Home
+| key | Burmese | English |
+|---|---|---|
+| lang.my / lang.en | 🇲🇲 မြန်မာ / 🇬🇧 English | same |
+| home.balance | 💵 {n} ကျပ် | MMK {n} |
+| home.bell | အသိပေးချက်များ | Notifications |
+| home.tagline | KP နက္ခတ်ဗေဒင် | KP Astrology |
+| home.version | Version {v} | Version {v} |
+| home.section | ဗေဒင်စနစ်များ | Astrology Systems |
+| nav.home / nav.topup / nav.profile | မူလ / ငွေဖြည့်ရန် / ပရိုဖိုင် | Home / Top Up / Profile |
+| tile.kp … tile.courses | KP စနစ် · ဂဏန်းဗေဒင် · တြိစက္ကဇာတာ · M-Sann · မုဟုတ္တ · တားရော့ · သရောဒယ · ဝဂ္ဂစက်များ · ဗေဒင်စာအုပ်များ · သင်တန်း | KP System · Numerology · Trisakka Chart · M-Sann · Muhurat · Tarot · *(Sarodaya, untranslated)* · Varga Charts · Astrology Books · Courses |
+| header.login / header.loginAria | ဝင်ရန် / အကောင့် | Log in / Account |
+| subnav.calc / subnav.plans / subnav.key | တွက်ရန် / Plans / Key ထည့်ရန် | Calculate / Plans / Enter key |
+| modal.title | KP နက္ခတ်ဗေဒင်ပညာ | KP Astrology |
+| modal.cta | Telegram Channel ကို Join မည် ↗ | Join the Telegram channel ↗ |
+| modal.later | နောက်မှ ကြည့်မည် | Maybe later |
+| modal.eyebrow | ✦ {{APP_NAME}} · KP ASTROLOGY ✦ | same |
+| loading.generic | …ဖတ်နေပါသည်… | Loading… |
+| loading.calc | Swiss Ephemeris ဖြင့် ဇာတာတွက်နေပါသည်… | Calculating with Swiss Ephemeris… |
+
+### §8.2 KP entry, horary, result
+| key | Burmese | English |
+|---|---|---|
+| entry.tab.natal / entry.tab.horary | မူလဇာတာ / ဟူးရားဇာတာ | Natal / Horary |
+| entry.mm | MM | MM |
+| entry.name | အမည်ထည့်ပါ | Enter name |
+| entry.day / month / year | ရက် / လ / နှစ် | Day / Month / Year |
+| entry.time | အချိန် | Time |
+| entry.ayanamsa.options | KP New · Lahiri · KP Old · Raman | same |
+| entry.lat / lon / tz | N / E / TZ | N / E / TZ |
+| entry.submit | ဇာတာတွက်မည် | Calculate chart |
+| result.header | ဇာတာရလဒ် | Chart result |
+| result.lagna | လဂ် {sign} {deg}° {min}′ | Asc {sign} … |
+| result.ayanamsa | အယနံသ {v}° | Ayanamsa {v}° |
+| tab.1 … tab.12 | ဇာတာ ၁ · ဇာတာ ၂ · ဂြိုဟ် · ဘာဝ · ဒသာ · စိုးမိုးဂြိုဟ် · ဂြိုဟ်အကျိုးဆောင် · ဘာဝအကျိုးဆောင် · နည်းစနစ်များ · ဂြိုဟ်မြင် (အရှေ့) · ဂြိုဟ်မြင် (အနောက်) · ကံလဂ် | Chart 1 · Chart 2 · Planets · Houses · Dasha · Ruling planets · Planet significators · House significators · Methods · Aspects (Eastern) · Aspects (Western) · Part of Fortune |
+| cta.natalReadings | မူလဇာတာအဟောများကြည့်ရန် | View natal readings |
+| cta.horaryReadings | ဟူးရားဇာတာအဟောများကြည့်ရန် | View horary readings |
+| chart.radix / chart.transit / chart.horary | မူလဇာတာ / ကောဇာဇာတာ / ဟူးရားဇာတာ | Natal / Transit / Horary chart |
+| chart.view | ပုံမှန်အနေအထား / မူလ + ကောဇာ | Normal / Natal + Transit |
+| chart.rotation | {n} တန့်ဘာဝ (n=၁…၁၂) | House {n} as first |
+| chart.legend.moon | ● လ · လဂ် | ● Moon · Lagna |
+| chart.legend.retro | ↶ R · နောက်ပြန် | ↶ R · Retrograde |
+| finder.title / finder.go | ◷ ကောဇာ ရာသီ/နက္ခတ်/ဘုတ္တိ အချိန်ရှာရန် / ◷ အချိန်ရှာမည် | ◷ Transit sign/star/sub time finder / ◷ Find times |
+| finder.cols | စတင်သည့် ရက်/အချိန် · ရာသီသခင် · နက္ခတ်သခင် · ဘုတ္တိသခင် | Start · Sign lord · Star lord · Sub lord |
+| info.panel | ဇာတာအချက်အလက်များ | Chart details |
+| ruling.block | စိုးမိုးဂြိုဟ်များ | Ruling planets |
+| planets.cols | ဂြိုဟ် · အံသာ/မိနစ် · ရာသီ · နက္ခတ် · ဘုတ္တိ · ဝိဘုတ္တိ | Planet · Deg/Min · Sign lord · Star lord · Sub lord · Sub-sub lord |
+| houses.cols | ဘာဝ(တန့်) · အံသာ/မိနစ် · ရာသီ · နက္ခတ် · ဘုတ္တိ · ဝိဘုတ္တိ | House · Deg/Min · … |
+| dasha.birth | ⌛ မွေးစဉ် ဒသာအခြေခံ | Birth dasha base |
+| dasha.current | လက်ရှိ အသက်ဝင်နေသော ဒသာ | Currently running dasha |
+| dasha.levels | မဟာဒသာ · ဘုတ္တိ · အန္တရ · သုခုမ | Maha · Bhukti · Antara · Sookshma |
+| ruling.rows | နေ့သခင် · စန်းသခင် · စန်းစီးနက္ခတ်သခင် · စန်းစီးဘုတ္တိနက္ခတ်သခင် · လဂ်သခင် · လဂ်စီးနက္ခတ်သခင် · လဂ်စီးဘုတ္တိနက္ခတ်သခင် | Day lord · Moon sign lord · Moon star lord · Moon star's sub lord · Lagna lord · Lagna star lord · Lagna star's sub lord |
+| sig.planet.cols | L1 (အကြီးဆုံး) · L2 (ဒုတိယ) · L3 (တတိယ) · L4 (စတုတ္ထ) · ကိုယ်စားလှယ်ဂြိုဟ် | L1 (strongest) · L2 · L3 · L4 · Agent planet |
+| sig.method.label | နည်းစနစ် ရွေးရန် | Method |
+| sig.methods | လေးဆင့်အကျိုးဆောင် · နဒီ · S. P. Khullar · K. Baskaran · A. Devaraj · Multi Stellar · အဆင့်ငါးဆင့် | 4-step · Nadi · S. P. Khullar · K. Baskaran · A. Devaraj · Multi Stellar · 5-step |
+| fortune.title | ကံလဂ် | Part of Fortune |
+
+Planet short names in tables (transcribed from the reference; verify with Kxant — **[PENDING OBSERVATION]** for exact spelling): order Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu = `နေ, လ, ဂါ, ဟူး, ပူး, ကြာ, စနေ, ရာဟု, ကိတ်`, with **"(ဝ)"** appended to retrograde planets (ဝက်ကြ). Sign names (Burmese): မိဿ ပြိဿ မေထုန် ကရကဋ် သိဟ် ကန် တူ ဗြိစ္ဆာ ဓနု မကာရ ကုမ် မိန် (Aquarius = **ကုမ်** as on the reference). Weekdays: တနင်္ဂနွေ တနင်္လာ အင်္ဂါ ဗုဒ္ဓဟူး ကြာသပတေး သောကြာ စနေ.
+
+### §8.2b Labels added by Run 5 [OBSERVED] and the full EN/MM map rule
+**Language toggle** [OBSERVED]: switching to English changes the whole Home: wallet **"💵 MMK 0"**, section title **"Astrology Systems"**, tiles **KP System · Numerology · Trisakka Chart · M-Sann · Muhurat · Tarot · Sarodaya · Varga Charts · Astrology Books · Courses**, nav **Home · Top Up · Profile**, subtitle **"KP Astrology"**. On the reference the Sarodaya tile stayed Burmese — **ours must translate it** (`home.tile.sarodaya` en = "Sarodaya"). The choice is **persisted** (`kpc:lang`, and `profiles.lang` when signed in). **Rule: every key in `my.json` has an English value; the test fails on any missing or identical-by-accident value except proper nouns.**
+| key | Burmese | English |
+|---|---|---|
+| horary.q.title / horary.q.count / horary.q.search | ဟူးရားမေးခွန်းများ / မေးခွန်း {n} ခု / မေးခွန်းကို ရိုက်ရှာပါ | Horary questions / {n} questions / Search a question |
+| horary.q.default | အလုပ်ရမလား၊ ဘယ်တော့လဲ? | Will I get the job, and when? |
+| horary.tsp / horary.range.249 / horary.range.2193 | TSP မေးခွန်း / KP ၁–၂၄၉ / KP ၁–၂၁၉၃ | TSP question (number horary) / KP 1–249 / KP 1–2193 |
+| horary.number / horary.submit | ဆန္ဒနက္ခတ် / ဟူးရားဇာတာတွက်မည် | Horary number / Cast horary chart |
+| horary.result.no-transit | ဟူးရားဇာတာတွင် သီးခြားကောဇာဇာတာ မပြပါ။ | No separate transit chart for a horary chart. |
+| horary.readings.title / horary.verdict / horary.rationale | ဟူးရားဇာတာအဟောများ / အဟော / ဇာတာသုံးသပ်ချက် | Horary readings / Verdict / Chart analysis |
+| horary.step.1 | ၁။ မေးခွန်းဟာ တကယ်စိတ်ထဲက မေးတာလား။ | 1. Is the question sincere (radical)? |
+| aspects.east.s1 / aspects.east.s2 | ဂြိုဟ် အချင်းချင်း အမြင်များ / ဂြိုဟ်မှ အိမ်များသို့ အမြင်များ | Planet-to-planet aspects / Planet-to-house aspects |
+| aspects.west.legend | အမြင်အညွှန်းများ (Aspect Legend) | Aspect legend |
+| aspects.conj / trine / sextile / square / opp | ပူးယှဉ် / Trine / Sextile / Square / Opposition | Conjunction / Trine / Sextile / Square / Opposition |
+| aspects.legend.trine / sextile / square / opp | Trine (120°) အလွန်ကောင်း / Sextile (60°) အဆင်ပြေ / Square (90°) အတိုက်အခံ / Opposition (180°) အားပြိုင် | Trine (120°) very favourable / Sextile (60°) helpful / Square (90°) friction / Opposition (180°) rivalry |
+| fortuna.title / fortuna.cells | ကံလဂ် (Fortuna) / တည်နေရာ · ရာသီသခင် · နက္ခတ်သခင် · ဘုတ္တိသခင် · ဝိဘုတ္တိသခင် | Fortuna / Position · Sign lord · Star lord · Sub lord · Sub-sub lord |
+| readings.natal.intro | {name} · အဟောခေါင်းစဉ်ကိုရွေး၍ အဟောနှင့် ဇာတာသုံးသပ်ချက်ကို ဖတ်ပါ။ | {name} · Pick a topic to read the verdict and the chart analysis. |
+| ebook.horary.title / ebook.horary.btn | KP ဟူးရားဇာတာ ဟောစာတမ်း Ebook / ▣ ဟူးရားဇာတာ ဟောစာတမ်းထုတ်ရန် | KP horary reading e-book / ▣ Export horary e-book |
+| tarot.q.prompt / tarot.q.pick | သိချင်တဲ့အကြောင်း / နောက်ထပ် 1 ကတ် ရွေးပါ။ | What do you want to know? / Pick 1 more card. |
+| tarot.card.aria | ကတ် {n} ရွေးရန် | Pick card {n} |
+| tarot.q.result / tarot.again / tarot.howto | တားရော့အဟော / ကတ်အသစ်ရွေးရန် / ဖတ်နည်းများ | Tarot reading / Pick a new card / How to read |
+| tarot.month | လ {n} | Month {n} |
+| saved.kp / saved.tri / saved.msann | သိမ်းထားသောမူလဇာတာများ / 📂 သိမ်းထားသော တြိစက္ကဇာတာများ ({n}) / သိမ်းထားသောဇာတာ ({n}) | Saved natal charts / 📂 Saved Trisakka charts ({n}) / Saved charts ({n}) |
+| key.title / key.btn / key.ok / key.plans | 🔑 KP Standard / Premium Key / ✓ Key ဖြည့်မည် / ✓ KP Plan ကို ဤအကောင့်တွင် အသုံးပြုနိုင်ပါပြီ။ · 💎 Plans များကြည့်ရန် | 🔑 KP Standard / Premium key / ✓ Redeem key / ✓ The KP plan is active on this account. · 💎 View plans |
+| promo.title / promo.join / promo.later | KP နက္ခတ်ဗေဒင်ပညာ / Telegram Channel ကို Join မည် ↗ / နောက်မှ ကြည့်မည် | KP Astrology / Join our Telegram channel ↗ / Maybe later |
+| settings.chartLabels | MM | MM (Myanmar chart labels) |
+
+### §8.3 Other modules
+| key | Burmese |
+|---|---|
+| num.headline / num.desc | ဂဏန်းများထဲက သင့်ဇာတာ / မွေးသက္ကရာဇ်၊ အမည်နဲ့ နှစ်အလိုက် သင့်အတွက် အဟောများ |
+| num.card | ▦ တွက်ချက်ရန် အချက်အလက် |
+| num.name / num.year | အမည် (English) / ဟောမည့်နှစ် |
+| num.paywall | ✦ ၁ ကြိမ်တွက်လျှင် {n} ကျပ် (သို့) Numerology Premium Plan |
+| num.submit / num.loading | ✦ ဂဏန်းဇာတာတွက်မည် / ✦ တွက်ချက်နေပါသည်… |
+| num.redo / num.counter / num.nav | ← အသစ်ပြန်တွက်ရန် / {i} / {n} (Burmese digits) / ဟောစာတမ်းများ |
+| num.premium | ✓ Numerology Premium အသုံးပြုနေပါသည် (အကန့်အသတ်မရှိ) |
+| num.name.badges | စိတ်ဝိညာဉ် · ပြင်ပ · အမည်ကိန်း |
+| num.planes | စိတ်ပိုင်း · စိတ်ခံစားမှု · ရုပ်ပိုင်း (• {n} လုံး) |
+| num.arrow.159 / num.arrow.357 | ပြတ်သားမှုမြှား (၁၅၉) / သံသယမြှား (၃၅၇) |
+| tri.name / tri.sex / tri.time / tri.place | ဇာတာရှင်အမည် / ကျား · မ / မွေးချိန် / မွေးဖွားရာမြို့ |
+| tri.submit / tri.saved | တြိစက္ကဇာတာတွက်မည် / 📂 သိမ်းထားသော တြိစက္ကဇာတာများ ({n}) |
+| tri.tabs | ရာသီ · ဘာဝ · နဝင်း / ဝဂ္ဂစက်များ / ဂုဏ်အဆင့် & ဗလ / ဝိံသောတ္တရီဒသာ / ယုဂ် & အဟောအပြည့်အစုံ |
+| tri.ebook | 📘 တြိစက္က Ebook ထုတ်မည် |
+| msann.title | M-Sann (မြန်မာ့ရိုးရာ) |
+| msann.tabs | ဆန်းတွက်ရိုး · အင်္ဂဝိဇ္ဇာ · ပြက္ခဒိန် · မဟာကာလကြီး · သိမ်းထားသောဇာတာ ({n}) · Plans |
+| msann.name / birth / weekday / targetYear | ဇာတာရှင်အမည် (သိမ်းဆည်းရန်) / မွေးရက် · မွေးလ · မွေးနှစ် / မွေးနေ့ (နေ့နံ) / တွက်မည့်နှစ် |
+| msann.submit | တွက်ချက်မည် |
+| msann.calendar.era | မြန်မာသက္ကရာဇ်: {year} ခုနှစ် · {month}လပိုင်း |
+| msann.thingyan | အကြိုနေ့ · အကျနေ့ · အကြတ်နေ့ · အတက်နေ့ · New Year |
+| msann.qtypes | လာဘ်လာဘ / ငွေကြေး · အလုပ်အကိုင် / ရာထူး · အိမ်ထောင်ရေး / မေတ္တာရေး · ကျန်းမာရေး · ခရီးသွားလာရေး · ပညာရေး / စာမေးပွဲ · အမှုအခင်း / ပြိုင်ဆိုင်မှု |
+| varga.title / varga.banner / varga.headline | ဝဂ္ဂစက်များ (၂၀ မျိုး) / {{APP_NAME}} ဝဂ္ဂစနစ် · ဝဂ္ဂစက် ၂၀ မျိုး (reference showed a teacher's name here — **use the placeholder**) / ဝဂ္ဂစက်များနှင့် ကံဇာတာဟောပြောနည်း |
+| varga.ayanamsa / varga.place / varga.submit / varga.redo | အယနံသ / မြို့ / တည်နေရာ / ဝဂ္ဂစက် ၂၀ မျိုး တွက်မည် / ပြင်တွက်မည် |
+| varga.subtabs | ဇာတာခွင် · ဝဂ္ဂအဟော · ဝဂ္ဂအင်အား · တွက်နည်း |
+| varga.chips | D1 ရာသီ · D2 ဟောရတ် · D3 တြင်း · D4 စတုသင်း · D5 ပဉ္စသင်း · D6 ဆဋ္ဌသင်း · D7 သတ္တသင်း · D8 အဋ္ဌသင်း · D9 နဝင်း · D10 ဒသသင်း · D11 ဧကာဒသသင်း · D12 ဒွါဒသင်း · D16 သောဠသင်း · D20 သုံဗိသသင်း · D24 စောဗိသသင်း · D27 သတ္တဗိသသင်း · D30 တိံသင်း · D40 သုန်စလီသသင်း · D45 ဗျည်းစာလီသသင်း · D60 ဆဋ္ဌိသင်း |
+| varga.cols | ဂြိုဟ် · ရာသီ · ဘာဝ · အံသာ · အိမ်အနေအထား |
+| muh.title / muh.use | မုဟုတ္တ Premium / 📅 မုဟုတ္တ အသုံးပြုရန် |
+| muh.buttons | 📅 တွက်ချက်မည် · ယနေ့ · အသုံးပြုနည်း · Plans |
+| muh.chips | အနှစ်ချုပ် · နေ့စဉ် ပဉ္စင်္ဂ · ဟိုရာ · ချိုဃဒိယာ · ဒိုဃဋီ · ရာဟုကာလ · ပဉ္စက · ဘဒြာ · လဂ်ဇယား |
+| muh.ceremonies (10) + muh.specials (3) | အိမ်ထောင်မင်္ဂလာ · အိမ်သစ်တက်မင်္ဂလာ · အမည်ပေးမင်္ဂလာ · ပညာစသင်မင်္ဂလာ · ကလေး အစာစကျွေးမင်္ဂလာ · နားထွင်းမင်္ဂလာ · ကလေး ပထမဆုံး ဆံပင်ရိတ်မင်္ဂလာ · ဥပနယနမင်္ဂလာ · ယာဉ်ဝယ်ယူမုဟုတ္တ · အိမ်ခြံမြေ ဝယ်ယူမုဟုတ္တ ‖ သဗ္ဗတ္ထသိဒ္ဓိယောဂ · အမရိတသိဒ္ဓိယောဂ · ခွဲမွေးချိန်း |
+| loc.title / loc.search / loc.search.muhurat | မြို့ရွေးချယ်ရန် / မြို့အမည် ရိုက်ရှာပါ… / မြို့အမည် ရိုက်ထည့်ပါ… |
+| tarot.header | တားရော့ · Rider–Waite–Smith · ကတ် ၇၈ ချပ် |
+| tarot.spreads | တစ်ကတ်ဟောစနစ် · ၃ ကတ်ဟောစနစ် · ၁၂ ကတ်ဟောစနစ် · သိလိုရာမေးစနစ် · တားရော့ယတြာ |
+| tarot.ph.q / tarot.ph.problem | သိချင်တဲ့အကြောင်း / ဇာတာရှင်၏ ပြဿနာ / အခက်အခဲကို ရေးပါ |
+| tarot.picked / tarot.reading / tarot.loading | ကတ်ရွေးပြီးပါပြီ။ / တားရော့အဟော / အဟော ရေးနေပါသည်… |
+| tarot.past/present/future | ၁။ အတိတ်ကာလ / ၂။ ပစ္စုပ္ပန်ကာလ / ၃။ အနာဂတ်ကာလ |
+| tarot.summary / tarot.charm / tarot.remedy / tarot.newq | ဇာတာတစ်ခုလုံး၏ အနှစ်ချုပ်နှင့် အကြံပြုချက် / အဆောင်တားရော့ကတ် / ဆောင်ရွက်ရမည့် ယတြာ / ပြဿနာအသစ်မေးရန် |
+| tarot.actions | ဖတ်နည်းများ · ပြန်မွှေမည် · ယတြာနှင့် အဆောင်ကတ် ကြည့်မည် · အဟောဖတ်ရန် · ကတ်အသစ်ရွေးရန် · ပြန်စမ်းရန် |
+| tarot.shuffle / tarot.pick | ကတ်များ မွှေနေပါသည်… / နောက်ထပ် {n} ကတ် ရွေးပါ။ |
+| saro.title | နာမသရ ၈ ပါး တွက်ချက်ရန် |
+| saro.sections | နာမည်အသံနှင့် အက္ခရာ · မွေးဇာတာမှ လတည်နေရာ |
+| saro.fields | အစဝဏ္ဏ၏ သရအသံ · နာမည်၏ အစအက္ခရာ · (ph) ၂ ၂ ၃ ၃ · ဇီဝသရ အက္ခရာတန်ဖိုးများ · ဇီဝသရ အက္ခရာဇယား · ရာသီ · အင်္သာ (°) · လိတ္တာ (′) |
+| saro.buttons | နာမသရ တွက်မည် · စာအုပ်နမူနာ |
+| saro.result | နာမသရ ရလဒ် / အချက်အလက်ထည့်ပြီး တွက်ချက်ပါ။ |
+| books.title / books.search | {{APP_NAME}} ဗေဒင်စာအုပ်များ / စာအုပ်အမည်ရှာရန် |
+| books.chips | အားလုံး · KP · သင်တန်းမူ · အခြားကျမ်းများ |
+| books.meta | PDF • {n} pages • {mb} MB • မြန်မာ |
+| books.free | အခမဲ့ |
+| books.read / books.download / books.close | ဖတ်မည် / Download / ပိတ်ရန် |
+| books.prev / books.next / books.page | ရှေ့စာမျက်နှာ / နောက်စာမျက်နှာ / {i} / {n} |
+| courses.tabs | မြန်မာ့ရိုးရာ · KP နက္ခတ် |
+| courses.headline | မြန်မာ့ရိုးရာဗေဒင်ပညာသင်တန်းများ |
+| notif.title / notif.refresh / notif.needLogin | အသိပေးချက်များ / ↻ ပြန်ဖတ်ရန် / အသိပေးချက်များ ကြည့်ရန် Account ဝင်ပါ။ |
+| plans.title | အစီအစဉ်များနှင့် ငွေဖြည့်ရန် |
+| plans.topup / plans.trial | 💳 ငွေဖြည့်ရန် › / 🎁 {n} နာရီအစမ်းသုံးရယူရန် › |
+| plans.tabs | KP နက္ခတ် · တြိစက္က · မြန်မာ့ရိုးရာ · ဂဏန်းဗေဒင် · မုဟုတ္တ · တားရော့ |
+| plans.buy / plans.current | ဝယ်ယူမည် / ✓ လက်ရှိအသုံးပြုနေသော Plan |
+| plans.premiumLine | ✓ {module} Premium အသုံးပြုနေပါသည် (အကန့်အသတ်မရှိ) |
+| trial.dialog | Telegram Bot တွင် Start နှိပ်၍ {n} နာရီအစမ်းသုံးခွင့်ကို အတည်ပြုပါ။ ဖုန်းတစ်လုံးလျှင် တစ်ကြိမ်သာ ရယူနိုင်ပါသည်။ (**{n} = TRIAL_HOURS**, written in Burmese numerals/days when ≥ 24: "၃ ရက်") |
+| topup.title / topup.amount / topup.ph / topup.buy | ငွေပမာဏရိုက်ထည့်ရန် / ငွေပမာဏ (ကျပ်) / 10000 / ဝယ်ယူမည် |
+| profile.* | သင့်ရဲ့ ဗေဒင်အဖော် · ဗားရှင်း {v} · Account ဝင်ရန် · {{APP_NAME}} Account သို့ ဝင်ရောက်ပါ · အီးမေးလ် · စကားဝှက် · Password မေ့နေပါသလား? · ဝင်မည် · သို့မဟုတ် · Apple · Google · Account အသစ်ဖန်တီးမည် · Account ဖန်တီးမည် · ခဏစောင့်ပါ… · ပရိုဖိုင် · 📷 ပုံရွေးမည် / ပြောင်းမည် · အမည် · ✓ Profile သိမ်းမည် · 🔒 Password လုံခြုံရေး · Password အသစ် · Password အသစ် ထပ်မံထည့်ရန် · 🔑 Password ပြောင်းမည် · Account မှထွက်မည် · Account ကို အပြီးဖျက်မည် |
+| readings.* | KP မူလဇာတာအဟောများ · အဟောအမျိုးအစားရွေးရန် · အဟော · ဇာတာသုံးသပ်ချက် › · ▣ ဤအဟောကို Ebook ထုတ်ရန် · KP မူလဇာတာ ဟောစာတမ်း Ebook · 🎨 စာအုပ်အဖုံးအရောင် · ▣ မူလဇာတာ ဟောစာတမ်းထုတ်ရန် |
+
+Thirteen reading topics (Burmese, exact order) — see §13.2.
+
+## §9 Data shapes (JSON contracts shared by engine, UI and tests)
+
+All engine outputs are plain JSON (no classes) so they can cross the Web Worker boundary and be stored in Supabase `jsonb`. Lord ids: `Su Mo Ma Me Ju Ve Sa Ra Ke`. `signIdx` 0=Aries … 11=Pisces. Longitudes are sidereal degrees `0 ≤ lon < 360`. House numbers are KP/Placidus houses 1–12.
+
+### §9.1 `ChartInput`
+```json
+{ "mode":"natal", "name":"Test", "y":2000,"m":1,"d":1,"hh":10,"mm":0,"ss":0,
+  "lat":16.8409,"lon":96.1735,"tz":6.5, "ayanamsa":"kp-new",
+  "node":"mean","yearLen":365.25,
+  "horary":null }
+```
+Horary: `"mode":"horary","horary":{"number":1,"extended":false,"tsp":false,"questionId":"job-when"}`.
+
+### §9.2 `ChartResult` — **real values** for the golden test chart (see §26.12; these were computed with the same library the app uses and match the numbers visible on the reference: header "လဂ် ကုမ် 10° 01′", "အယနံသ 23.7602°", Moon star 15 Rahu, balance 6y 4m, Part of Fortune "ဓနု 09°04′", Jupiter→Sun "9 တန့်")
+```json
+{
+ "meta": {
+  "engineVersion": "1.0.0",
+  "ephemeris": "moshier",
+  "jdUT": 2451544.6458333,
+  "ayanamsa": "kp-new",
+  "ayanamsaDeg": 23.7602,
+  "nodeType": "mean",
+  "houseSystem": "placidus"
+ },
+ "input": {
+  "name": "Test",
+  "y": 2000,
+  "m": 1,
+  "d": 1,
+  "hh": 10,
+  "mm": 0,
+  "ss": 0,
+  "lat": 16.8409,
+  "lon": 96.1735,
+  "tz": 6.5,
+  "ayanamsa": "kp-new",
+  "mode": "natal"
+ },
+ "header": {
+  "dateText": "01/01/2000 10:00:00",
+  "placeText": "Yangon, Myanmar · UTC+6.5",
+  "lagnaText": "လဂ် ကုမ် 10° 01′",
+  "ayanamsaText": "အယနံသ 23.7602°"
+ },
+ "asc": {
+  "lon": 310.0202,
+  "signIdx": 10,
+  "degInSign": 10.0202
+ },
+ "mc": 226.6332,
+ "planets": [
+  {
+   "id": "Su",
+   "lon": 256.2477,
+   "signIdx": 8,
+   "degInSign": 16.2477,
+   "retro": false,
+   "house": 11,
+   "owns": [
+    7
+   ],
+   "lords": {
+    "sign": "Ju",
+    "star": "Ve",
+    "sub": "Mo",
+    "subSub": "Mo",
+    "nakshatra": 20,
+    "subNo": 178
+   }
+  },
+  {
+   "id": "Mo",
+   "lon": 195.2963,
+   "signIdx": 6,
+   "degInSign": 15.2963,
+   "retro": false,
+   "house": 8,
+   "owns": [
+    6
+   ],
+   "lords": {
+    "sign": "Ve",
+    "star": "Ra",
+    "sub": "Ve",
+    "subSub": "Ve",
+    "nakshatra": 15,
+    "subNo": 135
+   }
+  },
+  {
+   "id": "Ma",
+   "lon": 303.9284,
+   "signIdx": 10,
+   "degInSign": 3.9284,
+   "retro": false,
+   "house": 12,
+   "owns": [
+    3,
+    10
+   ],
+   "lords": {
+    "sign": "Sa",
+    "star": "Ma",
+    "sub": "Ve",
+    "subSub": "Ju",
+    "nakshatra": 23,
+    "subNo": 210
+   }
+  },
+  {
+   "id": "Me",
+   "lon": 247.5782,
+   "signIdx": 8,
+   "degInSign": 7.5782,
+   "retro": false,
+   "house": 10,
+   "owns": [
+    5,
+    8
+   ],
+   "lords": {
+    "sign": "Ju",
+    "star": "Ke",
+    "sub": "Ju",
+    "subSub": "Ju",
+    "nakshatra": 19,
+    "subNo": 173
+   }
+  },
+  {
+   "id": "Ju",
+   "lon": 1.4786,
+   "signIdx": 0,
+   "degInSign": 1.4786,
+   "retro": false,
+   "house": 2,
+   "owns": [
+    2,
+    11
+   ],
+   "lords": {
+    "sign": "Ma",
+    "star": "Ke",
+    "sub": "Ve",
+    "subSub": "Ma",
+    "nakshatra": 1,
+    "subNo": 2
+   }
+  },
+  {
+   "id": "Ve",
+   "lon": 217.3774,
+   "signIdx": 7,
+   "degInSign": 7.3774,
+   "retro": false,
+   "house": 9,
+   "owns": [
+    4,
+    9
+   ],
+   "lords": {
+    "sign": "Ma",
+    "star": "Sa",
+    "sub": "Ke",
+    "subSub": "Ke",
+    "nakshatra": 17,
+    "subNo": 151
+   }
+  },
+  {
+   "id": "Sa",
+   "lon": 16.6426,
+   "signIdx": 0,
+   "degInSign": 16.6426,
+   "retro": true,
+   "house": 2,
+   "owns": [
+    1,
+    12
+   ],
+   "lords": {
+    "sign": "Ma",
+    "star": "Ve",
+    "sub": "Mo",
+    "subSub": "Ju",
+    "nakshatra": 2,
+    "subNo": 12
+   }
+  },
+  {
+   "id": "Ra",
+   "lon": 101.2992,
+   "signIdx": 3,
+   "degInSign": 11.2992,
+   "retro": true,
+   "house": 6,
+   "owns": [],
+   "lords": {
+    "sign": "Mo",
+    "star": "Sa",
+    "sub": "Mo",
+    "subSub": "Ra",
+    "nakshatra": 8,
+    "subNo": 71
+   }
+  },
+  {
+   "id": "Ke",
+   "lon": 281.2992,
+   "signIdx": 9,
+   "degInSign": 11.2992,
+   "retro": true,
+   "house": 12,
+   "owns": [],
+   "lords": {
+    "sign": "Sa",
+    "star": "Mo",
+    "sub": "Ma",
+    "subSub": "Ju",
+    "nakshatra": 22,
+    "subNo": 196
+   }
+  }
+ ],
+ "cusps": [
+  {
+   "n": 1,
+   "lon": 310.0202,
+   "signIdx": 10,
+   "lords": {
+    "sign": "Sa",
+    "star": "Ra",
+    "sub": "Ju",
+    "subSub": "Mo",
+    "nakshatra": 24,
+    "subNo": 214
+   },
+   "occupants": []
+  },
+  {
+   "n": 2,
+   "lon": 346.7056,
+   "signIdx": 11,
+   "lords": {
+    "sign": "Ju",
+    "star": "Me",
+    "sub": "Me",
+    "subSub": "Me",
+    "nakshatra": 27,
+    "subNo": 241
+   },
+   "occupants": [
+    "Ju",
+    "Sa"
+   ]
+  },
+  {
+   "n": 3,
+   "lon": 19.0969,
+   "signIdx": 0,
+   "lords": {
+    "sign": "Ma",
+    "star": "Ve",
+    "sub": "Ra",
+    "subSub": "Me",
+    "nakshatra": 2,
+    "subNo": 14
+   },
+   "occupants": []
+  },
+  {
+   "n": 4,
+   "lon": 46.6332,
+   "signIdx": 1,
+   "lords": {
+    "sign": "Ve",
+    "star": "Mo",
+    "sub": "Sa",
+    "subSub": "Ve",
+    "nakshatra": 4,
+    "subNo": 33
+   },
+   "occupants": []
+  },
+  {
+   "n": 5,
+   "lon": 72.0082,
+   "signIdx": 2,
+   "lords": {
+    "sign": "Me",
+    "star": "Ra",
+    "sub": "Sa",
+    "subSub": "Ra",
+    "nakshatra": 6,
+    "subNo": 49
+   },
+   "occupants": []
+  },
+  {
+   "n": 6,
+   "lon": 98.6193,
+   "signIdx": 3,
+   "lords": {
+    "sign": "Mo",
+    "star": "Sa",
+    "sub": "Ve",
+    "subSub": "Mo",
+    "nakshatra": 8,
+    "subNo": 69
+   },
+   "occupants": [
+    "Ra"
+   ]
+  },
+  {
+   "n": 7,
+   "lon": 130.0202,
+   "signIdx": 4,
+   "lords": {
+    "sign": "Su",
+    "star": "Ke",
+    "sub": "Sa",
+    "subSub": "Ke",
+    "nakshatra": 10,
+    "subNo": 91
+   },
+   "occupants": []
+  },
+  {
+   "n": 8,
+   "lon": 166.7056,
+   "signIdx": 5,
+   "lords": {
+    "sign": "Me",
+    "star": "Mo",
+    "sub": "Sa",
+    "subSub": "Ve",
+    "nakshatra": 13,
+    "subNo": 116
+   },
+   "occupants": [
+    "Mo"
+   ]
+  },
+  {
+   "n": 9,
+   "lon": 199.0969,
+   "signIdx": 6,
+   "lords": {
+    "sign": "Ve",
+    "star": "Ra",
+    "sub": "Mo",
+    "subSub": "Ve",
+    "nakshatra": 15,
+    "subNo": 137
+   },
+   "occupants": [
+    "Ve"
+   ]
+  },
+  {
+   "n": 10,
+   "lon": 226.6332,
+   "signIdx": 7,
+   "lords": {
+    "sign": "Ma",
+    "star": "Sa",
+    "sub": "Ju",
+    "subSub": "Ra",
+    "nakshatra": 17,
+    "subNo": 157
+   },
+   "occupants": [
+    "Me"
+   ]
+  },
+  {
+   "n": 11,
+   "lon": 252.0082,
+   "signIdx": 8,
+   "lords": {
+    "sign": "Ju",
+    "star": "Ke",
+    "sub": "Me",
+    "subSub": "Ve",
+    "nakshatra": 19,
+    "subNo": 175
+   },
+   "occupants": [
+    "Su"
+   ]
+  },
+  {
+   "n": 12,
+   "lon": 278.6193,
+   "signIdx": 9,
+   "lords": {
+    "sign": "Sa",
+    "star": "Su",
+    "sub": "Ve",
+    "subSub": "Ra",
+    "nakshatra": 21,
+    "subNo": 194
+   },
+   "occupants": [
+    "Ma",
+    "Ke"
+   ]
+  }
+ ]
+}
+```
+Notes: `retro` = `longitudeSpeed < 0` (Rahu/Ketu mean node are retrograde by definition). `house` is the Placidus house containing the planet. `owns` lists houses whose **cusp falls in a sign the planet rules** (KP rule); Rahu/Ketu own none. `lords.subNo` is the 1–249 table row.
+
+### §9.3 `DashaResult` (golden chart, UT dates, 365.25-day years)
+```json
+{
+ "balance": {
+  "lord": "Ra",
+  "years": 6.35,
+  "text": "6 နှစ် 4 လ"
+ },
+ "birthNakshatra": 15,
+ "maha": [
+  {
+   "lord": "Ra",
+   "start": "2000-01-01",
+   "end": "2006-05-08",
+   "years": 6.35
+  },
+  {
+   "lord": "Ju",
+   "start": "2006-05-08",
+   "end": "2022-05-08",
+   "years": 16
+  },
+  {
+   "lord": "Sa",
+   "start": "2022-05-08",
+   "end": "2041-05-08",
+   "years": 19
+  },
+  {
+   "lord": "Me",
+   "start": "2041-05-08",
+   "end": "2058-05-08",
+   "years": 17
+  },
+  {
+   "lord": "Ke",
+   "start": "2058-05-08",
+   "end": "2065-05-08",
+   "years": 7
+  },
+  {
+   "lord": "Ve",
+   "start": "2065-05-08",
+   "end": "2085-05-08",
+   "years": 20
+  },
+  {
+   "lord": "Su",
+   "start": "2085-05-08",
+   "end": "2091-05-08",
+   "years": 6
+  },
+  {
+   "lord": "Mo",
+   "start": "2091-05-08",
+   "end": "2101-05-09",
+   "years": 10
+  },
+  {
+   "lord": "Ma",
+   "start": "2101-05-09",
+   "end": "2108-05-08",
+   "years": 7
+  }
+ ],
+ "current_at_2026_12_02": {
+  "maha": "Sa",
+  "bhukti": "Me",
+  "antara": "Ra",
+  "sookshma": "Ra",
+  "bhuktiRange": [
+   "2025-05-11",
+   "2028-01-19"
+  ],
+  "antaraRange": [
+   "2026-11-11",
+   "2027-04-07"
+  ],
+  "sookshmaRange": [
+   "2026-11-11",
+   "2026-12-03"
+  ]
+ }
+}
+```
+Deeper levels are produced on demand by `expandDasha(period)`: bhukti length = `parentLen × lordYears / 120`, order starting from the parent lord.
+
+### §9.4 `SignificatorResult` (method `four-step`; golden chart)
+`L1` = planets in the star of an occupant of the house (planets: houses occupied by the star lord) … `L4` = the cusp-sign lord (planets: houses owned by itself).
+```json
+{"method":"four-step","byHouse":{"1":{"L1":[],"L2":[],"L3":["Ve","Ra"],"L4":["Sa"]},"2":{"L1":["Ve","Ra"],"L2":["Ju","Sa"],"L3":[],"L4":["Ju"]},"3":{"L1":[],"L2":[],"L3":["Ma"],"L4":["Ma"]},"4":{"L1":[],"L2":[],"L3":["Su","Sa"],"L4":["Ve"]},"5":{"L1":[],"L2":[],"L3":[],"L4":["Me"]},"6":{"L1":["Mo"],"L2":["Ra"],"L3":["Ke"],"L4":["Mo"]},"7":{"L1":[],"L2":[],"L3":[],"L4":["Su"]},"8":{"L1":["Ke"],"L2":["Mo"],"L3":[],"L4":["Me"]},"9":{"L1":["Su","Sa"],"L2":["Ve"],"L3":["Su","Sa"],"L4":["Ve"]},"10":{"L1":[],"L2":["Me"],"L3":["Ma"],"L4":["Ma"]},"11":{"L1":[],"L2":["Su"],"L3":[],"L4":["Ju"]},"12":{"L1":["Ma","Me","Ju"],"L2":["Ma","Ke"],"L3":["Ve","Ra"],"L4":["Sa"]}},"byPlanet":{"Su":{"L1":[9],"L2":[11],"L3":[4,9],"L4":[7]},"Mo":{"L1":[6],"L2":[8],"L3":[],"L4":[6]},"Ma":{"L1":[12],"L2":[12],"L3":[3,10],"L4":[3,10]},"Me":{"L1":[12],"L2":[10],"L3":[],"L4":[5,8]},"Ju":{"L1":[12],"L2":[2],"L3":[],"L4":[2,11]},"Ve":{"L1":[2],"L2":[9],"L3":[1,12],"L4":[4,9]},"Sa":{"L1":[9],"L2":[2],"L3":[4,9],"L4":[1,12]},"Ra":{"L1":[2],"L2":[6],"L3":[1,12],"L4":[]},"Ke":{"L1":[8],"L2":[12],"L3":[6],"L4":[]}}}
+```
+
+### §9.5 `NumerologyResult` (input DOB 15/08/1991, name "JOHN SMITH", forecast year 2027, Pythagorean)
+```json
+{
+ "input": {
+  "dob": "1991-08-15",
+  "name": "JOHN SMITH",
+  "forecastYear": 2027,
+  "system": "pythagorean"
+ },
+ "dobGrid": {
+  "rows": [
+   [
+    "",
+    "",
+    "99"
+   ],
+   [
+    "",
+    "5",
+    "8"
+   ],
+   [
+    "111",
+    "",
+    ""
+   ]
+  ],
+  "counts": {
+   "0": 1,
+   "1": 3,
+   "5": 1,
+   "8": 1,
+   "9": 2
+  }
+ },
+ "zeros": 1,
+ "ruling_dayReduced": 6,
+ "conductor_fullDateReduced": 7,
+ "lifePath": 7,
+ "nameGrid": {
+  "counts": {
+   "1": 2,
+   "2": 1,
+   "4": 1,
+   "5": 1,
+   "6": 1,
+   "8": 2,
+   "9": 1
+  }
+ },
+ "expression": 8,
+ "soulUrge": 6,
+ "personality": 11,
+ "personalYear_2027": 7,
+ "pinnacles": [
+  {
+   "n": 1,
+   "value": 5,
+   "untilAge": 29
+  },
+  {
+   "n": 2,
+   "value": 8,
+   "untilAge": 38
+  },
+  {
+   "n": 3,
+   "value": 4,
+   "untilAge": 47
+  },
+  {
+   "n": 4,
+   "value": 1,
+   "untilAge": null
+  }
+ ],
+ "arrowsPresent": [
+  "1-5-9"
+ ],
+ "arrowsMissing": []
+}
+```
+`dobGrid.rows` follows the **observed Lo Shu layout** — rows `[3 6 9] / [2 5 8] / [1 4 7]`; a cell holds the digit repeated by its count (observed: repeats shown like `11`). Rule choices: `ruling_dayReduced` = day of month reduced to 1–9; `conductor_fullDateReduced` = all DOB digits summed and reduced (setting `numerology.rulingMode` swaps which one the UI labels "အုပ်စိုးကိန်း" vs "မွေးရက်ကိန်း" **[PENDING OBSERVATION]**).
+
+### §9.6 `ChartModel` (input of all five SVG generators, §27)
+```json
+{ "style":"east-indian","theme":"classic","title":"မူလဇာတာ","size":400,
+  "ascSignIdx":10,"moonHouse":8,"rotation":1,
+  "houses":[ {"n":1,"signIdx":10,"cuspLon":310.0202,"planets":[{"id":"Ma","label":"ဂါ","deg":"3°55′","retro":false}]} ],
+  "overlay":null }
+```
+`overlay` holds the transit planets for the "မူလ + ကောဇာ" view.
+
+### §9.7 `Entitlement`
+```json
+{ "module":"kp","plan":"premium","source":"purchase|trial|key|admin","startsAt":"2026-12-02T16:40:00Z","expiresAt":"2026-12-05T16:40:00Z" }
+```
+
+<!-- END MASTER CONTEXT -->
+
