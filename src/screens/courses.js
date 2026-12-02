@@ -1,6 +1,6 @@
 import { el } from '../core/dom.js';
 import { t } from '../core/i18n.js';
-import { BRAND } from '../config/brand.js';
+import { BRAND, safeHttp } from '../config/brand.js';
 import { screenShell } from './shell.js';
 import { TabStrip } from '../ui/TabStrip.js';
 import { CourseCard } from '../ui/CourseCard.js';
@@ -17,7 +17,7 @@ export async function mount(root) {
     body.append(el('p', { text: course.body }));
     body.append(el('p', { text: `${t('courses.fee')}: ${course.fee} ကျပ်` }));
     body.append(el('p', { text: t('courses.prereq') }));
-    body.append(el('a', { href: BRAND.telegramChannelUrl, target: '_blank', rel: 'noopener', text: t('courses.join') }));
+    body.append(el('a', { href: safeHttp(BRAND.telegramChannelUrl), target: '_blank', rel: 'noopener', text: t('courses.join') }));
     const modal = Modal({ title: course.title, onClose: () => modal.remove(), children: body });
     document.body.append(modal);
   }
@@ -41,5 +41,10 @@ export async function mount(root) {
   }), list);
   paint();
   root.append(screen);
-  return { unmount() { screen.remove(); } };
+  return {
+    unmount() {
+      screen.remove();
+      document.querySelectorAll('.scrim').forEach((node) => node.remove());
+    },
+  };
 }

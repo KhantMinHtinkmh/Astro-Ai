@@ -47,7 +47,13 @@ export async function mount(root) {
       const grid = el('div', { class: 'tarot-grid' });
       order.slice(0, 12).forEach((id, index) => {
         if (picked.includes(id)) return;
-        const b = el('button', { class: 'tarot-slot', type: 'button', 'aria-label': t('tarot.card.aria', { n: index + 1 }), text: t('tarot.card.aria', { n: index + 1 }) });
+        const b = el('button', {
+          class: 'tarot-slot',
+          type: 'button',
+          'aria-label': t('tarot.card.aria', { n: index + 1 }),
+          style: { backgroundImage: `url("${import.meta.env.BASE_URL}img/tarot/back.webp")`, backgroundSize: 'cover' },
+        });
+        b.append(document.createTextNode(t('tarot.card.aria', { n: index + 1 })));
         b.addEventListener('click', () => { picked.push(id); paint(); });
         grid.append(b);
       });

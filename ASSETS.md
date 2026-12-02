@@ -4,7 +4,7 @@ All images in this repository were drawn for this project.
 
 | File | What it is | Licence |
 |---|---|---|
-| `public/img/bg-home.webp`, `public/img/bg-home.jpg`, `src/assets/bg-home.*` | Original night scene: indigo sky, crescent, leaf shapes, gold pagoda silhouette. Generated in-repo, not a photograph. | CC0, dedicated with this repository |
+| `public/img/bg-home.webp`, tile images, `public/img/tarot/back.webp`, `public/img/cover.webp`, `public/icons/icon-512.jpg` | Original pictures generated for this app (night scene, gold-framed tiles, card back, book cover, icon). Not taken from any other product. | CC0, dedicated with this repository |
 | `src/assets/tiles/*.svg`, `public/img/tiles/*.svg` | Original gold-framed line icons for the ten home tiles. | CC0 |
 | `public/icons/icon.svg` | Original app icon: crescent and pagoda on navy. | CC0 |
 | Book covers and tarot faces added in later phases | Original flat drawings or clearly marked public-domain sources. | Named beside each file |

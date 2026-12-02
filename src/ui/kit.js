@@ -3,7 +3,7 @@ import { t, setLang, currentLang, formatNumber } from '../core/i18n.js';
 import { get, subscribe } from '../core/store.js';
 import { navigate } from '../core/router.js';
 import { features } from '../config/features.js';
-import { BRAND, trialLabel } from '../config/brand.js';
+import { BRAND, safeHttp, trialLabel } from '../config/brand.js';
 import { Icon } from './Icon.js';
 import { Logo } from './Logo.js';
 import { balanceLine } from '../core/format.js';
@@ -200,7 +200,7 @@ export function PromoModal({ onDismiss } = {}) {
   card.append(el('p', { text: t('modal.body') }));
   const join = el('a', {
     class: 'btn btn-gold btn-full',
-    href: features.promo.channelUrl,
+    href: safeHttp(features.promo.channelUrl),
     target: '_blank',
     rel: 'noopener',
     text: t('promo.join'),
@@ -438,7 +438,8 @@ export function DataTable({ cols, rows, caption }) {
 }
 
 export function ChartCard({ model, title }) {
-  const card = el('section', { class: `chart-frame chart-theme-${model?.theme || 'classic'}` });
+  const theme = ['classic', 'midnight', 'lavender', 'emerald'].includes(model?.theme) ? model.theme : 'classic';
+  const card = el('section', { class: `chart-frame chart-theme-${theme}` });
   card.append(el('h3', { text: title || model?.title || '', style: { textAlign: 'center', margin: '4px 0' } }));
   const host = el('div', { class: 'chart-host' });
   card.append(host);
@@ -447,7 +448,8 @@ export function ChartCard({ model, title }) {
   card.append(legend);
   if (model) {
     import('../charts/index.js').then(({ renderChart }) => {
-      host.innerHTML = renderChart(model);
+      const svg = renderChart(model);
+      if (svg.startsWith('<svg') && !/script|javascript:/i.test(svg)) host.innerHTML = svg;
       const tip = el('div', { class: 'note', role: 'status' });
       card.append(tip);
       host.addEventListener('click', (e) => {

@@ -2,6 +2,7 @@
 
 One line per [DESIGNED] or [PENDING OBSERVATION] decision.
 
+- [DESIGNED] The visible product name is Seikta, set only in src/config/brand.js.
 - [DESIGNED] KP Old ayanamsa uses Swiss Ephemeris sidereal mode 45 (Krishnamurti_VP291) because the reference's exact KP-Old formula was not published here.
 - [DESIGNED] Phone widths at or below 420px use the full width minus 16px padding; wider viewports cap the column at 340px. The plain `min()` rule alone left a 390px phone at 340px, which missed the "fills the phone" check.
 - [DESIGNED] Western aspects use the seven planets only. Rahu and Ketu are always opposite, and the golden list is the seven pairs without them. Vedic aspects still include the nodes.

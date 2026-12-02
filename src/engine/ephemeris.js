@@ -9,7 +9,10 @@ let swe;
 export async function initEphemeris() {
   if (swe?.ready) return swe;
   swe = new SwissEphemeris();
-  await swe.init();
+  const wasmUrl = import.meta.env?.BASE_URL
+    ? `${import.meta.env.BASE_URL}swisseph.wasm`
+    : new URL('../../node_modules/@swisseph/browser/dist/swisseph.wasm', import.meta.url).href;
+  await swe.init(wasmUrl);
   return swe;
 }
 

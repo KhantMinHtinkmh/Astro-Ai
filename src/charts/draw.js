@@ -33,9 +33,14 @@ export function stack(planets, cx, cy, { perRow = 2, fs = 13, cls = 'pl' } = {})
 }
 
 export const atPos = (model, p) => model.houses[(p - 1 + (model.rotation || 1) - 1) % 12];
+const STYLES = new Set(['east-indian', 'north-indian', 'south-indian', 'circular', 'bengali']);
+const THEMES = new Set(['classic', 'midnight', 'lavender', 'emerald']);
+
 export function wrap(model, body) {
   const size = model.size || 400;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(model.title)}" class="chart chart-${model.style} chart-theme-${model.theme}"><title>${esc(model.title)}</title><rect width="${size}" height="${size}" fill="var(--c-card)"/>${body}</svg>`;
+  const style = STYLES.has(model.style) ? model.style : 'east-indian';
+  const theme = THEMES.has(model.theme) ? model.theme : 'classic';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(model.title)}" class="chart chart-${style} chart-theme-${theme}"><title>${esc(model.title)}</title><rect width="${size}" height="${size}" fill="var(--c-card)"/>${body}</svg>`;
 }
 export const FILL = (on) => (on ? { fill: 'var(--c-lagna-fill)' } : { fill: 'var(--c-card)', 'fill-opacity': 0 });
 export const strokeLine = { stroke: 'var(--c-line)', 'stroke-width': 1.6, fill: 'none' };

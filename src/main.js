@@ -63,6 +63,8 @@ async function render(route) {
   if (performance.now() - started < 150 && spinnerTimer) clearTimeout(spinnerTimer);
   clearTimeout(spinnerTimer);
   active?.unmount?.();
+  document.querySelectorAll('.scrim').forEach((node) => node.remove());
+  document.getElementById('app')?.removeAttribute('inert');
   root.replaceChildren();
   document.documentElement.lang = currentLang();
   try {

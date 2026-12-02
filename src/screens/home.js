@@ -30,7 +30,7 @@ export async function mount(root) {
     const grid = el('div', { class: 'grid-2' });
     for (const tile of TILES) {
       grid.append(Tile({
-        icon: new URL(`../assets/tiles/${tile.icon}.svg`, import.meta.url).href,
+        icon: new URL(`../assets/tiles/${tile.icon}.webp`, import.meta.url).href,
         label: t(tile.key),
         href: tile.hash,
       }));

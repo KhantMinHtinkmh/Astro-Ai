@@ -24,6 +24,7 @@ export async function mount(root) {
     if (!rows.length) list.append(el('p', { text: t('books.empty') }));
     for (const book of rows) {
       const card = el('article', { class: 'book-card card stack' });
+      card.append(el('img', { src: `${import.meta.env.BASE_URL}img/cover.webp`, alt: '', width: '120', height: '160', loading: 'lazy' }));
       card.append(el('h2', { text: book.title }));
       card.append(el('p', { text: book.description }));
       card.append(el('p', { class: 'note', text: t('books.meta', { n: book.pages, mb: book.sizeMb }) }));
