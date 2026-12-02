@@ -65,7 +65,21 @@ async function render(route) {
   active?.unmount?.();
   root.replaceChildren();
   document.documentElement.lang = currentLang();
-  active = await mod.mount(root, { route, navigate });
+  try {
+    active = await mod.mount(root, { route, navigate });
+  } catch (error) {
+    const { ErrorCard } = await import('./ui/kit.js');
+    const { t } = await import('./core/i18n.js');
+    root.replaceChildren();
+    const screen = document.createElement('div');
+    screen.className = 'screen';
+    const main = document.createElement('main');
+    main.className = 'col tool-main stack';
+    main.append(ErrorCard({ title: t('error.title'), reason: error.message, onBack: () => navigate('#home') }));
+    screen.append(main);
+    root.append(screen);
+    active = { unmount() { screen.remove(); } };
+  }
   const h1 = root.querySelector('h1');
   if (h1) h1.setAttribute('tabindex', '-1');
   h1?.focus?.();

@@ -1,0 +1,12 @@
+{
+  "books": [
+    {"id": "kp-intro", "title": "KP လက်တွေ့မှတ်စု", "description": "နက္ခတ်၊ ဘုတ္တိ၊ ဝိဘုတ္တိကို ဇယားတစ်ခုချင်း ဖတ်နည်း။ ကိုယ်ပိုင်ဥပမာဖြင့် ရေးထားသည်။", "category": "kp", "pages": 48, "sizeMb": 1.2, "priceMmk": 0},
+    {"id": "kp-horary", "title": "ဟူးရားမေးခွန်းလေ့ကျင့်စာအုပ်", "description": "မေးခွန်းတစ်ခုကို အိမ်နံပါတ်တွေနဲ့ ခွဲပြီး အမှတ်ပေးကြည့်သော လေ့ကျင့်ခန်းများ။", "category": "kp", "pages": 36, "sizeMb": 0.8, "priceMmk": 4500},
+    {"id": "kp-dasha", "title": "ဒသာအချိန်ဇယား", "description": "မဟာဒသာနှင့် ဘုတ္တိကို လက်ဖြင့်စစ်နည်း၊ ဇယားကို ဖတ်ပုံ။", "category": "kp", "pages": 40, "sizeMb": 0.9, "priceMmk": 8000},
+    {"id": "course-1", "title": "မဟာဘုတ် သင်တန်းမူ ၁", "description": "ကြွင်းခုနစ်လုံးကို နေရာချပုံနှင့် ဖတ်ပုံ။ သင်တန်းမူအဖြစ် ရေးထားသည်။", "category": "course", "pages": 28, "sizeMb": 0.6, "priceMmk": 0},
+    {"id": "course-2", "title": "ပြက္ခဒိန်လေ့ကျင့်ခန်း", "description": "သင်္ကြန်ရက်နှင့် လပိုင်းကို နှစ်အလိုက် မှတ်သားနည်း။", "category": "course", "pages": 24, "sizeMb": 0.5, "priceMmk": 4500},
+    {"id": "other-1", "title": "ဂဏန်းဇယားလက်စွဲ", "description": "မွေးရက်ကိန်းနှင့် အမည်ကိန်းကို စာရွက်ပေါ်တွင် တွက်ကြည့်သော လက်စွဲ။", "category": "other", "pages": 32, "sizeMb": 0.7, "priceMmk": 8000},
+    {"id": "other-2", "title": "မုဟုတ္တနေ့စဉ်မှတ်စု", "description": "နေထွက်၊ ရာဟုကာလ၊ ချိုဃဒိယာကို နေ့စဉ်မှတ်သားရန် ဇယားကွက်။", "category": "other", "pages": 20, "sizeMb": 0.4, "priceMmk": 0},
+    {"id": "kp-varga", "title": "ဝဂ္ဂစက် ဖတ်နည်း", "description": "ဝဂ္ဂနှစ်ဆယ်ကို ဘာကြောင့်ခွဲသလဲ၊ ဇယားကို ဘယ်လိုမဖတ်ရသလဲ။", "category": "kp", "pages": 52, "sizeMb": 1.4, "priceMmk": 18000}
+  ]
+}

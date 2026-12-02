@@ -1,0 +1,46 @@
+{
+  "tabs": [
+    {"id": "kp", "labelKey": "plans.tab.kp", "plans": [
+      {"id": "kp-standard", "name": "KP Standard", "priceMmk": null, "features": [
+        {"label": "မူလဇာတာ/ဟူးရားဇာတာတွက်ကိန်းများ", "included": true},
+        {"label": "ဂြိုဟ်/ဘာဝ ဇယားများ", "included": true},
+        {"label": "Ebook File ထုတ်ခြင်း", "included": false}
+      ]},
+      {"id": "kp-premium", "name": "KP Premium", "priceMmk": null, "features": [
+        {"label": "KP စနစ်အတွင်း အချက်အလက်အားလုံး", "included": true},
+        {"label": "Ebook File ထုတ်ခြင်း", "included": true},
+        {"label": "အချိန်ရှာစနစ်", "included": true}
+      ]}
+    ]},
+    {"id": "tri", "labelKey": "plans.tab.tri", "plans": [
+      {"id": "tri-free", "name": "Trisakka Free", "priceMmk": 0, "current": true, "features": [
+        {"label": "ရာသီ၊ ဘာဝ၊ နဝင်းစက်", "included": true},
+        {"label": "ဝဂ္ဂစက်များ", "included": false}
+      ]}
+    ]},
+    {"id": "my", "labelKey": "plans.tab.my", "plans": [
+      {"id": "my-premium", "name": "မြန်မာ့ရိုးရာ Premium", "priceMmk": null, "features": [
+        {"label": "မဟာဘုတ်တွက်ကိန်း/ဟောကိန်း", "included": true},
+        {"label": "ပြက္ခဒိန်", "included": true}
+      ]}
+    ]},
+    {"id": "num", "labelKey": "plans.tab.num", "plans": [
+      {"id": "num-premium", "name": "ဂဏန်းဗေဒင် Premium", "priceMmk": null, "features": [
+        {"label": "ဂဏန်းဇာတာခွင်", "included": true},
+        {"label": "တစ်ကြိမ် ၅၀၀ ကျပ်", "included": true}
+      ]}
+    ]},
+    {"id": "muh", "labelKey": "plans.tab.muh", "plans": [
+      {"id": "muh-premium", "name": "မုဟုတ္တ Premium", "priceMmk": null, "features": [
+        {"label": "နေ့စဉ် ပဉ္စင်္ဂ", "included": true},
+        {"label": "အခမ်းအနားအချိန်", "included": true}
+      ]}
+    ]},
+    {"id": "tarot", "labelKey": "plans.tab.tarot", "plans": [
+      {"id": "tarot-premium", "name": "တားရော့ Premium", "priceMmk": null, "features": [
+        {"label": "တစ်ကတ်၊ သုံးကတ်၊ ဆယ့်နှစ်ကတ်", "included": true},
+        {"label": "ယတြာကတ်", "included": true}
+      ]}
+    ]}
+  ]
+}

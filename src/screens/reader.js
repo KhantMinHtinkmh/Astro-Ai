@@ -1,1 +1,1 @@
-export { mount } from './stub.js';
+export { mount } from './books.js';
