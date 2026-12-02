@@ -1,0 +1,11 @@
+@media print{
+  body{background:#fff}
+  .floating-nav,.subnav,.cta-bar,.home-bg,.home-veil,.no-print{display:none !important}
+  .screen{padding:0;background:#fff}
+  .chart-frame,.chart-theme-classic,.chart-theme-midnight,.chart-theme-lavender,.chart-theme-emerald{
+    --c-card:var(--surface);--c-bg:var(--surface);--c-text:var(--text);--c-line:var(--text);
+    --c-line-soft:var(--text-dim);--c-planet:var(--text);--c-retro:var(--retro);
+  }
+  .ebook-page{page: a5; width:148mm; min-height:210mm; padding:12mm; break-after:page}
+  @page a5{size:A5; margin:10mm}
+}

@@ -1,0 +1,23 @@
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;font-family:var(--font-my);line-height:var(--lh-my);color:var(--text);background:var(--bg-page)}
+html[lang="en"]{font-family:var(--font-en);line-height:var(--lh-en)}
+body{margin:0;min-height:100dvh;overflow-x:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--indigo-600) 55%,transparent);outline-offset:2px;border-radius:var(--r-sm)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.col{width:min(100% - 2*var(--pad-x),var(--col-max));margin-inline:auto}      /* phone column everywhere */
+.screen{min-height:100dvh;background:var(--bg-page);padding-bottom:calc(var(--subnav-h) + var(--nav-gap) + 24px + env(safe-area-inset-bottom))}
+.screen.has-cta{padding-bottom:calc(var(--cta-bar-h) + var(--subnav-h) + 24px + env(safe-area-inset-bottom))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-2);padding:var(--s-4)}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(var(--blur)) saturate(140%);backdrop-filter:blur(var(--blur)) saturate(140%);border:1px solid var(--glass-border);border-radius:var(--r-lg);box-shadow:var(--sh-2)}
+@supports not (backdrop-filter:blur(1px)){.glass{background:rgba(255,255,255,.9)}}
+.hscroll{display:flex;gap:var(--s-2);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.hscroll::-webkit-scrollbar{display:none}
+.table-wrap{overflow-x:auto;border-radius:var(--r-md);border:1px solid var(--line)}
+.table-wrap table{border-collapse:collapse;min-width:100%;font-size:var(--fs-sm)}
+.table-wrap th{background:var(--indigo-50);color:var(--indigo-800);font-weight:var(--fw-bold);text-align:left;white-space:nowrap}
+.table-wrap th,.table-wrap td{padding:8px 10px;border-bottom:1px solid var(--line)}
+.table-wrap tbody tr:nth-child(even){background:var(--surface-2)}
+.num{font-variant-numeric:tabular-nums}
+.retro{color:var(--retro)}

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "tag": "[OBSERVED names; sign lords are classical]",
+  "signs": [
+    {"idx": 0, "en": "Aries", "my": "မိဿ", "lord": "Ma"},
+    {"idx": 1, "en": "Taurus", "my": "ပြိဿ", "lord": "Ve"},
+    {"idx": 2, "en": "Gemini", "my": "မေထုန်", "lord": "Me"},
+    {"idx": 3, "en": "Cancer", "my": "ကရကဋ်", "lord": "Mo"},
+    {"idx": 4, "en": "Leo", "my": "သိဟ်", "lord": "Su"},
+    {"idx": 5, "en": "Virgo", "my": "ကန်", "lord": "Me"},
+    {"idx": 6, "en": "Libra", "my": "တူ", "lord": "Ve"},
+    {"idx": 7, "en": "Scorpio", "my": "ဗြိစ္ဆာ", "lord": "Ma"},
+    {"idx": 8, "en": "Sagittarius", "my": "ဓနု", "lord": "Ju"},
+    {"idx": 9, "en": "Capricorn", "my": "မကာရ", "lord": "Sa"},
+    {"idx": 10, "en": "Aquarius", "my": "ကုမ်", "lord": "Sa"},
+    {"idx": 11, "en": "Pisces", "my": "မိန်", "lord": "Ju"}
+  ],
+  "starOrder": ["Ke", "Ve", "Su", "Mo", "Ma", "Ra", "Ju", "Sa", "Me"],
+  "years": {"Ke": 7, "Ve": 20, "Su": 6, "Mo": 10, "Ma": 7, "Ra": 18, "Ju": 16, "Sa": 19, "Me": 17}
+}
